@@ -17,7 +17,7 @@ COLUMNS = {
     "flag": "TEXT",         # why this job may be the wrong field
     "fit": "INTEGER", "fit_detail": "TEXT", "my_title": "TEXT", "salary": "REAL", "salary_source": "TEXT",
     "age_days": "INTEGER", "li_job_url": "TEXT", "tier": "TEXT", "tier_reason": "TEXT", "recruiter_url": "TEXT", "recruiter_email": "TEXT",
-    "outreach": "TEXT",     # connected, drafted, sent
+    "outreach": "TEXT",     # connected, connected-no-note, messaged, drafted, sent
 }
 CSV_COLUMNS = ["job_id", "tier", "tier_reason", "status", "outreach", "company", "job_title", "fit", "salary", "salary_source",
                "age_days", "recruiter_name", "recruiter_company", "recruiter_url", "recruiter_email", "job_url"]

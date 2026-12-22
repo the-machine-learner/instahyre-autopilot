@@ -7,8 +7,8 @@ folder in Claude Code and type `/setup`.
 | You type | What happens |
 |---|---|
 | `/setup` | Once: Claude reads your CV, asks a few questions, and connects Instahyre and Gmail |
-| `/find-jobs` | Claude scores new jobs, explains the matches, and applies to the ones you approve |
-| `/outreach` | Claude finds the recruiter, writes the note and email, and saves the email as a Gmail draft |
+| `/find-jobs` | Claude scores new Instahyre jobs, then clicks Apply on the ones you approve |
+| `/outreach` | Claude helps you find the recruiter and writes the note. You click Connect on LinkedIn, and you send the email from Gmail |
 
 **You stay in control.** Claude asks before applying. You click Connect on LinkedIn, and you press Send in Gmail.
 
@@ -72,24 +72,61 @@ Setup takes about 20 minutes. Claude helps you with:
 <!-- PHOTO 4: docs/images/04-gmail-app-password.png -->
 <!-- PHOTO 5: docs/images/05-instahyre-login.png -->
 
-## Step 4: Find jobs
+## Step 4: Apply on Instahyre
 
-Type `/find-jobs`. Claude shows a table of matches and asks which ones to apply to.
+Type `/find-jobs`. **Claude does the clicking here, after you say yes.**
+
+1. Claude opens your Instahyre job list in the tool's own Chrome window and reads the new jobs. It clicks nothing yet.
+2. It shows you a table: company, role, tier, fit, salary and the reason.
+3. You answer in plain words, for example `apply to 1, 3 and 4` or `apply to all of these`.
+4. For each job you approved, Claude opens it and clicks **Apply**. You can watch it happen.
+5. Claude reports each result: applied, not confirmed (check your **Applied** tab on Instahyre), or failed.
+6. For jobs in the wrong field, Claude asks if it should click **Not interested**, so they stop showing up.
 
 <!-- PHOTO 6: docs/images/06-job-table.png -->
+<!-- PHOTO 7: docs/images/07-instahyre-applied.png -->
 
-## Step 5: Contact recruiters
+## Step 5: Connect with the recruiter on LinkedIn
 
-Type `/outreach`. For each recruiter:
+Type `/outreach`. **You do the clicking here**, because LinkedIn restricts accounts that send automated requests.
 
-1. Claude opens their LinkedIn profile and gives you the note. You click **Connect > Add a note**, paste it, and send.
-2. You open the Apollo extension on that profile, get the email, and paste it into the chat.
-3. Claude shows you the email, then saves it in Gmail Drafts with your CV attached.
-4. You read it and press **Send**.
+1. Claude takes the best job you applied to and opens a LinkedIn search for its recruiter in your normal browser.
+2. You open the right person's profile and paste the link into the chat.
+3. Claude gives you a short note, for example:
+   > Hi Asha, I applied for the Senior Backend Engineer role at Acme. I'm a software engineer (5 years: React, Java). Would be
+   > glad to connect.
+4. On the profile, click **Connect**. If you don't see it, click **More**, then **Connect**.
+5. Click **Add a note**, paste it, and click **Send**.
+6. Tell Claude `sent`.
 
-<!-- PHOTO 7: docs/images/07-linkedin-note.png -->
-<!-- PHOTO 8: docs/images/08-apollo-email.png -->
-<!-- PHOTO 9: docs/images/09-gmail-draft.png -->
+### Free LinkedIn account, or the note doesn't work?
+
+Free accounts can add a note to only a few requests each month. **Send the request without a note instead:**
+
+1. Close the Premium offer or error, and click **Connect** again.
+2. Click **Send without a note**.
+3. Tell Claude `sent without a note`.
+4. When the recruiter accepts, type `/outreach` again. Claude gives you the same text to send as a normal message.
+
+If you have run out for the month, tell Claude "stop using notes". Claude saves notes for your best leads when you have only a
+few left.
+
+<!-- PHOTO 8: docs/images/08-linkedin-add-note.png -->
+<!-- PHOTO 9: docs/images/09-linkedin-without-note.png -->
+
+## Step 6: Email the recruiter
+
+Claude continues with this for High and Ultra jobs, or any job you choose.
+
+1. On the recruiter's LinkedIn profile, open the Apollo extension and click the button that shows their email.
+2. Paste the email into the chat.
+3. Claude shows you the full email. When you approve it, it's saved in Gmail Drafts with your CV attached.
+4. Open Gmail Drafts, read it once more, and press **Send**.
+
+No email found? The LinkedIn request is enough. Claude never guesses an address.
+
+<!-- PHOTO 10: docs/images/10-apollo-email.png -->
+<!-- PHOTO 11: docs/images/11-gmail-draft.png -->
 
 ## Tell it what you want
 
@@ -113,9 +150,9 @@ Every job gets a tier, so your effort goes to the best ones.
 
 | Tier | What you do |
 |---|---|
-| **Ultra** | LinkedIn note, email, and a call if you can find a number |
-| **High** | LinkedIn note and email |
-| **Medium** | LinkedIn note |
+| **Ultra** | Connect on LinkedIn, email, and call if you can find a number |
+| **High** | Connect on LinkedIn and email |
+| **Medium** | Connect on LinkedIn |
 | **Low** | Apply only |
 
 ### The five questions

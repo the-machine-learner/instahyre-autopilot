@@ -120,6 +120,21 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(self.job(11)["tier"], "ultra")  # in-house recruiter found
         self.assertIn("Hi Asha, I applied for the Senior Backend Engineer role", self.run_cli("note", 11)[1])
 
+        # A note problem never blocks the request; the text is offered again as a message later.
+        note = self.dir / "templates" / "linkedin_note.txt"
+        good = note.read_text()
+        note.write_text(good + "x" * 300)
+        code, out = self.run_cli("note", 11)
+        self.assertEqual(code, 0)
+        self.assertIn("CONNECT WITHOUT A NOTE", out)
+        note.write_text(good)
+        cfg = (self.dir / "config.yaml").read_text()
+        (self.dir / "config.yaml").write_text(cfg.replace("use_notes: true", "use_notes: false"))
+        self.assertIn("CONNECT WITHOUT A NOTE", self.run_cli("note", 11)[1])
+        self.run_cli("mark", 11, "connected-no-note")
+        out = self.run_cli("note", 11)[1]
+        self.assertIn("send this as a message:\n\nHi Asha", out)
+
         with mock.patch.object(mailer, "save_draft") as sd:
             out = self.run_cli("draft", 11, "--email", "asha@acme.com")[1]
             self.assertIn("| Senior Backend Engineer |", out)

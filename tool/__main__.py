@@ -9,9 +9,9 @@
     python -m tool apply JOB [JOB ...]          click Apply for these jobs
     python -m tool dismiss JOB [JOB ...]        click Not interested for these jobs
     python -m tool recruiter JOB                find the recruiter, or open a LinkedIn search
-    python -m tool note JOB [--first-name X]    open the profile and print the connection note
+    python -m tool note JOB [--first-name X]    open the profile and print the note, or say to connect without one
     python -m tool draft JOB [--email X] [--first-name X] [--save]   preview the email; --save puts it in Gmail Drafts
-    python -m tool mark JOB connected|sent|skipped
+    python -m tool mark JOB connected|connected-no-note|messaged|sent|skipped
 """
 import argparse
 import sys
@@ -223,9 +223,24 @@ def note(a, con):
     job = store.get(con, a.job)
     if not job["recruiter_url"]:
         raise ToolError(f"No recruiter profile yet. Run: recruiter {a.job}")
-    text = mailer.note(job, profile, cfg["note_max_chars"], a.first_name)
+    waiting = job["outreach"] == "connected-no-note"  # already invited: the text now goes in a message, which has no such limit
+    text = why = None
+    if not waiting and not cfg.get("use_notes", True):
+        why = "notes are turned off in config.yaml"
+    else:
+        try:
+            text = mailer.note(job, profile, 10_000 if waiting else cfg["note_max_chars"], a.first_name)
+        except ToolError as e:  # a problem with the note must not stop the connection request
+            why = str(e)
     webbrowser.open(job["recruiter_url"])
-    print(f"Opened {job['recruiter_url']} in your browser.\nNote ({len(text)} characters):\n\n{text}")
+    print(f"Opened {job['recruiter_url']} in your browser.")
+    if text is None:
+        print(f"CONNECT WITHOUT A NOTE: {why}\nThen run: mark {a.job} connected-no-note")
+    elif waiting:
+        print(f"Invited earlier without a note. If they accepted, send this as a message:\n\n{text}\n\nThen run: mark {a.job} messaged")
+    else:
+        print(f"Note ({len(text)} characters):\n\n{text}\n\nThen run: mark {a.job} connected\n"
+              f"If LinkedIn does not allow the note, connect without it and run: mark {a.job} connected-no-note")
 
 
 def draft(a, con):
@@ -282,7 +297,7 @@ def main(argv=None):
     p.add_argument("--email")
     p.add_argument("--first-name")
     p.add_argument("--save", action="store_true")
-    add("mark", mark, True).add_argument("what", choices=["connected", "sent", "skipped"])
+    add("mark", mark, True).add_argument("what", choices=["connected", "connected-no-note", "messaged", "sent", "skipped"])
     a = ap.parse_args(argv)
     con = store.connect()
     try:

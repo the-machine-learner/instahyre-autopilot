@@ -6,6 +6,9 @@ description: Contact the recruiters of jobs already applied to, with a LinkedIn 
 
 Run `.venv/bin/python -m tool leads` and take applied jobs whose tier is medium or better, best first. Do one recruiter at a time.
 
+First look for `connected-no-note` in the list. Ask whether any of those recruiters accepted. For each one who did, `note JOB`
+prints the text to send as a normal LinkedIn message, which needs no note. Then `mark JOB messaged`.
+
 1. **Find the recruiter.** `recruiter JOB`.
    - Automatic lookup on: check the name and company against `show JOB`. A first-name match can be the wrong person;
      ask them to confirm.
@@ -16,9 +19,19 @@ Run `.venv/bin/python -m tool leads` and take applied jobs whose tier is medium 
    Many recruiters work for an agency, not the hiring company, so search under the recruiter's own company.
    Postings may show a partial name, or the agency's name as the person's name.
 
-2. **Connect.** `note JOB` opens the profile and prints the note. Use `--first-name` when the profile shows a better first
-   name than the posting. Tell them: Connect (or More > Connect) > Add a note > paste > Send. They click it themselves.
-   When they say it is sent: `mark JOB connected`.
+2. **Connect.** `note JOB` opens the profile in their browser and prints the note. Use `--first-name` when the profile shows a
+   better first name than the posting. Give them these clicks; they do it themselves:
+   1. Click **Connect**. If it is not there, click **More**, then **Connect**.
+   2. Click **Add a note**, paste the note, click **Send**.
+   Then `mark JOB connected`.
+
+   **If the note does not work, connect without it.** Free LinkedIn accounts get only a few notes a month. If LinkedIn shows a
+   Premium offer, says they are out of notes, or the note box is missing: close that window, click **Connect** again and
+   choose **Send without a note**. Then `mark JOB connected-no-note`. Never let a note problem stop the request.
+   - Out of notes: offer to set `use_notes: false` in `config.yaml` so you stop suggesting them, and turn it back on next
+     month if they ask.
+   - Few notes left: use them on ultra and high leads first.
+   - No Connect button at all: they may be connected already, or the profile only allows Follow. Move on to the email.
 
 3. **Find the email** (high and ultra leads, or any they choose). They do this in their own browser:
    1. Install the Apollo.io Chrome extension once, from https://www.apollo.io, and sign in.
