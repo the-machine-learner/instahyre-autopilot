@@ -33,9 +33,11 @@ description: Find, score and apply to jobs on Instahyre. Use when the user types
 
 6. **Next:** suggest `/outreach` for the medium, high and ultra jobs that were applied to.
 
-**Daily scan.** If they ask for a schedule: `schedule --at HH:MM` turns it on, `schedule` shows it, `schedule --off` stops it. Say
-clearly that it only reads and scores; they approve applications themselves. If a scan seems missing, read
-`logs/schedule.log`; usually the Mac was off, or Instahyre logged them out (run `login`).
+**Autopilot.** With `autopilot: true`, `run` does steps 1 to 5 by itself, connects with recruiters when `linkedin_automation` is on, and
+leaves Gmail drafts for high and ultra leads. When they open Claude Code after a run, start with what it did: read the end of
+`logs/schedule.log` and run `leads`. Tell them which drafts are waiting, best first, and offer `/outreach`. Mention any `check`
+status and any flagged job it left for them. If a run is missing, the Mac was usually off, or a site logged them out (`login`).
+`schedule` shows whether it is on, `schedule --at HH:MM` turns it on, `schedule --off` stops it.
 
 Every job line ends with "why TIER", the rule that decided it. Use it when you explain a tier; do not invent another reason.
 Most jobs start at medium because Instahyre shows no posting date. They move up in `/outreach`, when the same job is found

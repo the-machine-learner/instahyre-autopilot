@@ -1,12 +1,17 @@
 # Your rules. Claude fills these in during /setup; you can edit them any time.
 experience: 5              # years, the experience filter on your Instahyre list
 daily_apply_limit: 10      # most applications per day
-daily_lookup_limit: 10     # most automatic LinkedIn lookups per day
+daily_connect_limit: 10    # most LinkedIn lookups and connection requests per day
 
-# true  = the tool's own Chrome searches LinkedIn for the recruiter (read only).
-#         LinkedIn does not allow automated tools and may restrict accounts that use them.
-# false = the tool opens a LinkedIn search in your normal browser and you paste the profile link.
-linkedin_lookup: false
+# AUTOPILOT. Both are off until you say yes to them in /setup.
+# true = the daily run applies by itself to every job that passes your bars, connects with the recruiter and
+#        prepares a Gmail draft. You find the email address and press Send.
+# false = Claude asks you before each application.
+autopilot: false
+# true = the tool searches LinkedIn and clicks Connect for you. LinkedIn does not allow automated tools and may
+#        restrict your account. false = it gives you the note and you click Connect.
+linkedin_automation: false
+
 use_notes: true            # false = connect without a note (free LinkedIn accounts get only a few notes a month)
 note_max_chars: 200        # LinkedIn's limit for connection notes differs by plan
 

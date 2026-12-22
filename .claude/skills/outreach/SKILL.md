@@ -19,7 +19,11 @@ prints the text to send as a normal LinkedIn message, which needs no note. Then 
    Many recruiters work for an agency, not the hiring company, so search under the recruiter's own company.
    Postings may show a partial name, or the agency's name as the person's name.
 
-2. **Connect.** `note JOB` opens the profile in their browser and prints the note. Use `--first-name` when the profile shows a
+   After an autopilot run most of this is done: a job marked "LinkedIn connected" and "email drafted" needs only step 3, then they paste
+   the address into the draft in Gmail, delete the lines above the line, and send it.
+
+2. **Connect.** With `linkedin_automation: true`: show the note, and after their yes run `connect JOB`. It adds the note, and sends the
+   request without one if LinkedIn has no notes left. Otherwise they click: `note JOB` opens the profile in their browser and prints the note. Use `--first-name` when the profile shows a
    better first name than the posting. Give them these clicks; they do it themselves:
    1. Click **Connect**. If it is not there, click **More**, then **Connect**.
    2. Click **Add a note**, paste the note, click **Send**.

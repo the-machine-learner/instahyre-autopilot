@@ -7,6 +7,8 @@ from pathlib import Path
 
 import yaml
 
+from . import score
+
 ROOT = Path(__file__).resolve().parent.parent
 COLUMNS = {
     "job_id": "INTEGER PRIMARY KEY", "employer_id": "INTEGER", "company": "TEXT", "job_title": "TEXT",
@@ -17,9 +19,10 @@ COLUMNS = {
     "flag": "TEXT",         # why this job may be the wrong field
     "fit": "INTEGER", "fit_detail": "TEXT", "my_title": "TEXT", "salary": "REAL", "salary_source": "TEXT",
     "age_days": "INTEGER", "li_job_url": "TEXT", "tier": "TEXT", "tier_reason": "TEXT", "recruiter_url": "TEXT", "recruiter_email": "TEXT",
-    "cv_choice": "TEXT", "outreach": "TEXT",     # connected, connected-no-note, messaged, drafted, sent
+    "cv_choice": "TEXT", "outreach": "TEXT",     # connected, connected-no-note, pending, check, messaged
+    "email_status": "TEXT",  # drafted, sent
 }
-CSV_COLUMNS = ["job_id", "tier", "tier_reason", "status", "outreach", "company", "job_title", "fit", "salary", "salary_source",
+CSV_COLUMNS = ["job_id", "tier", "tier_reason", "status", "outreach", "email_status", "company", "job_title", "fit", "salary", "salary_source",
                "age_days", "recruiter_name", "recruiter_company", "recruiter_url", "recruiter_email", "job_url"]
 LISTS = ("locations", "keywords")
 
@@ -87,6 +90,12 @@ def save(con, row):
     con.execute(f"INSERT INTO jobs ({','.join(keys)}) VALUES ({','.join('?' * len(keys))}) ON CONFLICT(job_id) DO UPDATE SET "
                 + ",".join(f"{k}=excluded.{k}" for k in keys), [row[k] for k in keys])
     con.commit()
+
+
+def rescore(con, job, cfg):
+    job["tier"], job["tier_reason"] = score.tier(job, cfg)
+    save(con, job)
+    return job
 
 
 def log(con, job_id, kind, detail=""):

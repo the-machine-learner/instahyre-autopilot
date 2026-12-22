@@ -1,25 +1,36 @@
 # Instahyre Autopilot
 
-**From a new job on Instahyre to an email in the recruiter's inbox, guided by Claude Code.**
+**It job-hunts on Instahyre every night. You wake up to recruiter emails that are ready to send.**
 
-Most job automation stops at clicking Apply. This one goes further: it learns what you want from your CV, scores each Instahyre
-job, applies to the ones you approve, works out which are worth extra effort, and helps you reach the recruiter with a
-personal LinkedIn note and a tailored email.
+Most job automation stops at clicking Apply. This one runs on a schedule and goes all the way to the recruiter:
 
-There is no app to learn. You open this folder in Claude Code and type `/setup`.
+1. **Finds** new jobs on Instahyre and **scores** them against your CV and what you want
+2. **Applies** to the good ones
+3. **Finds the recruiter** on LinkedIn and **connects** with a personal note
+4. **Writes the email** in Gmail, with the right CV attached
 
-<img src="docs/images/workflow.png" alt="Workflow: Claude reads your CV, scores jobs, applies on Instahyre and drafts the email. You correct, pick jobs, connect on LinkedIn and press Send." width="540">
+Your part in the morning: find the recruiter's email with Apollo, and press Send.
+
+You set it up by talking to Claude Code. Open this folder in it and type `/setup`.
+
+<img src="docs/images/workflow.png" alt="Every night it finds, scores and applies to jobs, connects with recruiters on LinkedIn and drafts emails. In the morning you find the address and press Send." width="540">
 
 *It works with Instahyre only. This is an unofficial personal project, not made, approved or supported by Instahyre, LinkedIn or
 Apollo.*
 
 | You type | What happens |
 |---|---|
-| `/setup` | Once: Claude fills in your settings from your CV, you correct them, and it connects Instahyre and Gmail |
-| `/find-jobs` | Claude scores new Instahyre jobs, then clicks Apply on the ones you approve |
-| `/outreach` | Claude helps you find the recruiter and writes the note. You click Connect on LinkedIn, and you send the email from Gmail |
+| `/setup` | Once: Claude fills in your settings from your CV, you correct them, and choose whether to turn autopilot on |
+| `/find-jobs` | See what last night's run did, or look for jobs right now |
+| `/outreach` | Go through the best leads and finish the emails |
 
-**You stay in control.** Claude asks before applying. You click Connect on LinkedIn, and you press Send in Gmail.
+**You choose how much it does alone.** Autopilot is off until you say yes in setup.
+
+| | Applies on Instahyre | Connects on LinkedIn | Sends the email |
+|---|---|---|---|
+| **Autopilot, everything** | By itself, every night | By itself | You |
+| **Autopilot, applying only** | By itself, every night | You click, Claude writes the note | You |
+| **Guided** | After you approve each job | You click, Claude writes the note | You |
 
 ## What you need
 
@@ -114,7 +125,8 @@ Claude writes your note and email from your CV. Recruiters will read them, so no
    true, that it sounds like you, and that nothing important is missing.
 2. **Ask for changes in plain words,** such as "make it shorter" or "don't mention my notice period". Claude shows it again.
 3. **Say yes.** The tool locks that wording. If it changes later, you are asked to confirm again.
-4. **For each recruiter:** you see the finished note or email, with their name and the job filled in, before it is used.
+4. **For each recruiter:** autopilot fills your confirmed wording with their name and the job. You read every email before you send
+   it. With autopilot off, you also see each note before it goes out.
 
 An email looks like this. The parts in capitals come from your CV and answers:
 
@@ -139,68 +151,67 @@ An email looks like this. The parts in capitals come from your CV and answers:
 <!-- PHOTO 4: docs/images/04-gmail-app-password.png -->
 <!-- PHOTO 5: docs/images/05-instahyre-login.png -->
 
-## Step 4: Apply on Instahyre
+## Step 4: Turn on autopilot
 
-Type `/find-jobs`. **Claude does the clicking here, after you say yes.**
+At the end of `/setup`, Claude explains autopilot and asks if you want it. It then does one job while you watch, and asks what time
+to run every day, for example 2:00 AM.
 
-1. Claude opens your Instahyre job list in the tool's own Chrome window and reads the new jobs. It clicks nothing yet.
-2. It shows you a table: company, role, tier, fit, salary and the reason.
-3. You answer in plain words, for example `apply to 1, 3 and 4` or `apply to all of these`.
-4. For each job you approved, Claude opens it and clicks **Apply**. You can watch it happen.
-5. Claude reports each result: applied, not confirmed (check your **Applied** tab on Instahyre), or failed.
-6. For jobs in the wrong field, Claude asks if it should click **Not interested**, so they stop showing up.
+**What each run does**
 
-<!-- PHOTO 6: docs/images/06-job-table.png -->
+1. Opens your Instahyre list and reads the new jobs.
+2. Scores each one. A quick Claude check also reads the description, estimates the salary and looks for things you want to avoid.
+3. Clicks **Apply** on the jobs that pass your bars, best first, up to 10 a day.
+4. Looks for the same job and the recruiter on LinkedIn, and clicks **Connect** with your note. If LinkedIn has no notes left, as
+   often happens on free accounts, it **sends the request without a note**.
+5. For High and Ultra leads, it saves an email in Gmail Drafts with your CV attached, and the recruiter's LinkedIn link at the top.
+
+**What it never does:** send an email, apply to a job you already applied to, click Not interested, or use wording you haven't
+confirmed. Jobs in the wrong field or on your avoid list are left for you to decide.
+
+**Keep in mind**
+
+- It works on a Mac that is awake: plugged in, with the lid open. If the Mac sleeps, the run starts when it wakes up. Claude can
+  show you how to make the Mac wake itself.
+- Keep this folder in your home folder. macOS blocks scheduled jobs from Documents, Desktop and Downloads.
+- A Chrome window opens during the run. If a site has logged you out, Claude helps you log in again.
+- To stop, tell Claude "turn off autopilot".
+
+<!-- PHOTO 6: docs/images/06-autopilot-run.png -->
 <!-- PHOTO 7: docs/images/07-instahyre-applied.png -->
 
-### Find new jobs every day (optional)
+### Prefer to approve each job?
 
-Tell Claude, for example, "check for new jobs every night at 2". When you next open Claude Code and type `/find-jobs`, the scored
-list is ready.
+Leave autopilot off and type `/find-jobs`. Claude shows a table with the tier, fit, salary and reason for each job. Answer in plain
+words, such as `apply to 1, 3 and 4`, and it applies to those. You can still have a nightly scan that only reads and scores.
 
-- **It only reads and scores.** It never applies, dismisses or contacts anyone while you're away. You still approve each job.
-- It's off until you ask for it, and it works on a Mac. To stop it, tell Claude "turn off the daily scan".
-- If the Mac is asleep at that time, the scan runs when it next wakes up. If it's shut down, that day is skipped.
-- Keep this folder in your home folder. macOS blocks scheduled jobs from Documents, Desktop and Downloads.
-- A Chrome window opens during the scan. If Instahyre has logged you out, the scan stops, and Claude helps you log in again.
+## Step 5: Connect on LinkedIn
 
-## Step 5: Connect with the recruiter on LinkedIn
+**With LinkedIn automation on, this is already done.** Type `/find-jobs` to see who it connected with.
 
-Type `/outreach`. **You do the clicking here**, because LinkedIn restricts accounts that send automated requests.
+**If you turned it off,** type `/outreach`, and for each recruiter:
 
-1. Claude takes the best job you applied to and opens a LinkedIn search for its recruiter in your normal browser.
-2. You open the right person's profile and paste the link into the chat.
-3. Claude gives you a short note, for example:
+1. Claude opens a LinkedIn search. You open the right profile and paste its link into the chat.
+2. Claude gives you the note, for example:
    > Hi Asha, I applied for the Senior Backend Engineer role at Acme. I'm a software engineer (5 years: React, Java). Would be
    > glad to connect.
-4. On the profile, click **Connect**. If you don't see it, click **More**, then **Connect**.
-5. Click **Add a note**, paste it, and click **Send**.
-6. Tell Claude `sent`.
+3. Click **Connect** (or **More**, then **Connect**), then **Add a note**, paste it, and click **Send**.
+4. No notes left? Click **Connect** again and choose **Send without a note**.
 
-### Free LinkedIn account, or the note doesn't work?
+**When someone invited without a note accepts,** type `/outreach`. Claude gives you the same text to send as a normal message.
 
-Free accounts can add a note to only a few requests each month. **Send the request without a note instead:**
-
-1. Close the Premium offer or error, and click **Connect** again.
-2. Click **Send without a note**.
-3. Tell Claude `sent without a note`.
-4. When the recruiter accepts, type `/outreach` again. Claude gives you the same text to send as a normal message.
-
-If you have run out for the month, tell Claude "stop using notes". Claude saves notes for your best leads when you have only a
-few left.
-
-<!-- PHOTO 8: docs/images/08-linkedin-add-note.png -->
+<!-- PHOTO 8: docs/images/08-linkedin-connected.png -->
 <!-- PHOTO 9: docs/images/09-linkedin-without-note.png -->
 
-## Step 6: Email the recruiter
+## Step 6: Send the emails
 
-Claude continues with this for High and Ultra jobs, or any job you choose.
+This is your part each morning. It takes a minute or two per recruiter.
 
-1. Find the recruiter's email with Apollo (next section).
-2. Paste the email into the chat.
-3. Claude picks the CV for this job, or shows you an adjusted copy to confirm if you turned tweaks on.
-4. Claude shows you the full email. When you approve it, it's saved in Gmail Drafts with your CV attached.
-5. Open Gmail Drafts, read it once more, and press **Send**.
+1. Open **Gmail Drafts**. Each draft starts with its tier, the recruiter's LinkedIn link and the Instahyre job link.
+2. Open the LinkedIn link and find the email with Apollo (next section).
+3. Put the address in the **To** field and delete the lines at the top, down to the dashes.
+4. Read it once more and press **Send**.
+
+You can also type `/outreach` and paste the email there. Claude then shows you the finished email and saves it with the address filled in.
 
 No email found? The LinkedIn request is enough. Claude never guesses an address.
 
@@ -322,9 +333,8 @@ Claude always shows the reason, for example: `why medium: 18L is below 23L`.
 
 ## Please read before using
 
-- Instahyre and LinkedIn set their own rules on automated tools, and may limit accounts that break them. This tool clicks
-  Apply on Instahyre for jobs you approve. It never connects or messages on LinkedIn. Automatic recruiter lookup on
-  LinkedIn is off unless you turn it on. You use the tool at your own risk.
+- **Your accounts could be restricted.** LinkedIn does not allow automated tools, and Instahyre may not either. Autopilot and LinkedIn
+  automation are off until you turn them on, with limits of 10 a day. Keep the limits low. You use this at your own risk.
 - Contact recruiters only about jobs that fit you, and stop if someone asks you to.
 - Keep every claim in your profile true.
 

@@ -106,10 +106,12 @@ def need_approval(profile, limit):
 
 
 def message(sender, to, subject, body, cv, filename=None):
-    if not re.fullmatch(r"[^@\s,<>]+@[^@\s,<>]+\.[^@\s,<>]+", to):
+    if to is not None and not re.fullmatch(r"[^@\s,<>]+@[^@\s,<>]+\.[^@\s,<>]+", to):
         raise ToolError(f"This does not look like one email address: {to}")
     msg = EmailMessage()
-    msg["From"], msg["To"], msg["Subject"] = sender, to, subject
+    msg["From"], msg["Subject"] = sender, subject
+    if to:
+        msg["To"] = to
     msg.set_content(body)
     msg.add_attachment(cv.read_bytes(), maintype="application", subtype="pdf", filename=filename or cv.name)
     return msg

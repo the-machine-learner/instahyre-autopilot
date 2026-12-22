@@ -4,13 +4,15 @@
     python -m tool login                        log in once in the tool's Chrome
     python -m tool preview [--approve]          show the note and emails; --approve after the person says yes
     python -m tool scan [--limit 10]            read and score new jobs (clicks nothing)
-    python -m tool schedule [--at HH:MM [--limit 10] | --off]   scan every day (Mac); reads only, never applies
+    python -m tool run [--limit 10]             autopilot: apply, connect and draft (only when autopilot is on)
+    python -m tool schedule [--at HH:MM [--limit 10] | --off]   every day on a Mac: run if autopilot is on, else scan
     python -m tool leads [--all]                list saved jobs
     python -m tool show JOB                     one job in full
     python -m tool set JOB [--salary N] [--fit N] [--age-days N] [--recruiter-url URL] [--cv NAME]
     python -m tool apply JOB [JOB ...]          click Apply for these jobs
     python -m tool dismiss JOB [JOB ...]        click Not interested for these jobs
     python -m tool recruiter JOB                find the recruiter, or open a LinkedIn search
+    python -m tool connect JOB                  send the connection request (only when linkedin_automation is on)
     python -m tool note JOB [--first-name X]    open the profile and print the note, or say to connect without one
     python -m tool cv JOB [--tweaks FILE | --approve | --reset]   which CV this job gets; build, confirm or drop a tweaked one
     python -m tool draft JOB [--email X] [--first-name X] [--save]   preview the email; --save puts it in Gmail Drafts
@@ -21,16 +23,11 @@ import sys
 import time
 import webbrowser
 
+from . import autopilot
 from . import cv as cvs
 from . import instahyre, linkedin, mailer, schedule, score, store
 from .browser import Browser, pause
 from .store import ToolError
-
-
-def rescore(con, job, cfg):
-    job["tier"], job["tier_reason"] = score.tier(job, cfg)
-    store.save(con, job)
-    return job
 
 
 def line(j):
@@ -38,7 +35,9 @@ def line(j):
     age = f"{j['age_days']}d old" if j["age_days"] is not None else "date unknown"
     s = f"{j['job_id']} | {j['tier']} | fit {j['fit']} | {j['company']} - {j['job_title']} | {sal} | {age} | {j['status']}"
     if j["outreach"]:
-        s += f", {j['outreach']}"
+        s += f", LinkedIn {j['outreach']}"
+    if j["email_status"]:
+        s += f", email {j['email_status']}"
     s += f" | why {j['tier']}: {j['tier_reason']}"
     return s + (f" | FLAG: {j['flag']}" if j["flag"] else "")
 
@@ -78,7 +77,7 @@ def doctor(a, con):
             b.page.goto(instahyre.list_url(cfg), wait_until="domcontentloaded")
             b.page.wait_for_timeout(2000)
             report(instahyre.logged_in(b.page), "Instahyre login", "run: .venv/bin/python -m tool login")
-            if cfg.get("linkedin_lookup"):
+            if cfg.get("linkedin_automation"):
                 report(linkedin.logged_in(b.page), "LinkedIn login", "run: .venv/bin/python -m tool login")
     except Exception as e:  # noqa: BLE001
         report(False, "Google Chrome window", f"install Chrome, or close the tool's open Chrome window ({str(e).splitlines()[0][:150]})")
@@ -99,7 +98,7 @@ def preview(a, con):
 
 def login(a, con):
     cfg, _ = store.load()
-    want_li = bool(cfg.get("linkedin_lookup"))
+    want_li = bool(cfg.get("linkedin_automation"))
     with Browser() as b:
         b.page.goto(instahyre.BASE + "/login/")
         if want_li:
@@ -121,40 +120,41 @@ def login(a, con):
     raise ToolError(f"Timed out. Instahyre: {'ok' if insta else 'not logged in'}. LinkedIn: {'ok' if li else 'not logged in'}.")
 
 
+def _start_unattended():
+    print(time.strftime("\n=== %Y-%m-%d %H:%M"), flush=True)
+    schedule.wait_online()
+
+
 def scan(a, con):
     cfg, profile = store.load()
     if a.wait_online:
-        print(time.strftime("=== %Y-%m-%d %H:%M"), flush=True)
-        schedule.wait_online()
-    known, new = store.known_ids(con), 0
+        _start_unattended()
+    new = 0
     with Browser() as b:
         instahyre.open_list(b.page, cfg)
-        jobs = instahyre.list_jobs(b.page, cfg)
-        todo = [j for j in jobs if j["job_id"] not in known]
-        print(f"{len(jobs)} jobs on your Instahyre list, {len(todo)} not seen before. Reading up to {a.limit}.")
-        for j in todo[:a.limit]:
-            job = instahyre.job_detail(b.page, j["employer_id"], j["job_id"])
-            if not job:
-                print(f"{j['job_id']} | could not read this job, skipped")
-                continue
-            job.update(status="found", found_at=time.strftime("%Y-%m-%d %H:%M"), flag=score.wrong_field(job, profile),
-                       my_title=score.my_title(job["job_title"], profile), salary=score.salary_from_text(job["description"]),
-                       age_days=None, recruiter_url=None, outreach=None)
-            job["salary_source"] = "posting" if job["salary"] else None
-            job["fit"], job["fit_detail"] = score.fit(job, profile)
-            print(line(rescore(con, job, cfg)))
+        for job in autopilot.read_new_jobs(b.page, con, cfg, profile, a.limit):
+            print(line(job))
             new += 1
-            pause(0.5, 1.5)
     store.export_csv(con)
     print(f"{new} new jobs saved. Nothing was applied to or dismissed.")
+
+
+def run(a, con):
+    cfg, profile = store.load()
+    if a.wait_online:
+        _start_unattended()
+    autopilot.run(con, cfg, profile, a.limit)
 
 
 def schedule_(a, con):
     if a.off:
         schedule.off()
     elif a.at:
-        schedule.on(a.at, a.limit)
-    print("Daily scan:", schedule.status())
+        cfg, profile = store.load()
+        if cfg.get("autopilot"):
+            autopilot.check_ready(cfg, profile)
+        schedule.on(a.at, a.limit, "run" if cfg.get("autopilot") else "scan")
+    print("Daily run:", schedule.status())
 
 
 def leads(a, con):
@@ -187,7 +187,7 @@ def set_(a, con):
         if a.cv not in names:
             raise ToolError(f"There is no CV called '{a.cv}'. You have: {', '.join(names)}")
         job["cv_choice"] = a.cv
-    print(line(rescore(con, job, cfg)))
+    print(line(store.rescore(con, job, cfg)))
 
 
 def _click_each(a, con, action, kind, limit=None):
@@ -230,27 +230,33 @@ def dismiss(a, con):
 def recruiter(a, con):
     cfg, _ = store.load()
     job = store.get(con, a.job)
-    if not cfg.get("linkedin_lookup"):
+    if not cfg.get("linkedin_automation"):
         who = job["recruiter_name"] or job["recruiter_designation"] or "recruiter"
         webbrowser.open(linkedin.search_url(f"{who} {job['recruiter_company'] or job['company']}"))
         print(f"Opened a LinkedIn search in your browser for {who} at {job['recruiter_company'] or job['company']}.\n"
               f"Save the right profile with: set {a.job} --recruiter-url LINK")
         return
-    if store.count_today(con, "lookup") >= cfg["daily_lookup_limit"]:
-        raise ToolError("Daily LinkedIn lookup limit reached.")
+    if store.count_today(con, "lookup") >= cfg["daily_connect_limit"]:
+        raise ToolError("Daily LinkedIn limit reached.")
     with Browser() as b:
         if not linkedin.logged_in(b.page):
             raise ToolError("Not logged in to LinkedIn in the tool's Chrome. Run: .venv/bin/python -m tool login")
-        store.log(con, a.job, "lookup")
-        found = linkedin.find_job(b.page, job["company"], job["job_title"])
-        url, how = linkedin.find_person(b.page, job["recruiter_name"], job["recruiter_company"],
-                                        job["recruiter_designation"], job["company"])
-    if found:
-        job.update(li_job_url=found["url"], age_days=found["age_days"])
-    if url:
-        job["recruiter_url"] = url
-    print(f"Recruiter: {url or '-'} ({how})\nLinkedIn job post: {found['url'] if found else 'not found'}")
-    print(line(rescore(con, job, cfg)))
+        job, how = autopilot.lookup(b.page, con, job, cfg)
+    print(f"Recruiter: {job['recruiter_url'] or '-'} ({how})\nLinkedIn job post: {job['li_job_url'] or 'not found'}")
+    print(line(job))
+
+
+def connect(a, con):
+    cfg, profile = store.load()
+    job = store.get(con, a.job)
+    if not cfg.get("linkedin_automation"):
+        raise ToolError("Automatic connecting is off (linkedin_automation in config.yaml). Use: note " + str(a.job))
+    if not job["recruiter_url"]:
+        raise ToolError(f"No recruiter profile yet. Run: recruiter {a.job}")
+    with Browser() as b:
+        if not linkedin.logged_in(b.page):
+            raise ToolError("Not logged in to LinkedIn in the tool's Chrome. Run: .venv/bin/python -m tool login")
+        print("LinkedIn:", autopilot.connect(b.page, con, job, cfg, profile)[0])
 
 
 def note(a, con):
@@ -318,14 +324,14 @@ def draft(a, con):
     if not confirmed:
         raise ToolError(f"The tweaked CV has not been confirmed. Show it to the person, then run: cv {a.job} --approve")
     mailer.save_draft(to, subject, body, path, filename)
-    store.save(con, {"job_id": a.job, "recruiter_email": to, "outreach": "drafted"})
+    store.save(con, {"job_id": a.job, "recruiter_email": to, "email_status": "drafted"})
     store.log(con, a.job, "draft")
     print("Saved in Gmail Drafts. It has not been sent.")
 
 
 def mark(a, con):
     store.get(con, a.job)
-    store.save(con, {"job_id": a.job, "status" if a.what == "skipped" else "outreach": a.what})
+    store.save(con, {"job_id": a.job, {"skipped": "status", "sent": "email_status"}.get(a.what, "outreach"): a.what})
     store.log(con, a.job, a.what)
     print(line(store.get(con, a.job)))
 
@@ -347,6 +353,9 @@ def main(argv=None):
     p = add("scan", scan)
     p.add_argument("--limit", type=int, default=10)
     p.add_argument("--wait-online", action="store_true")
+    p = add("run", run)
+    p.add_argument("--limit", type=int, default=10)
+    p.add_argument("--wait-online", action="store_true")
     p = add("schedule", schedule_)
     p.add_argument("--limit", type=int, default=10)
     p = p.add_mutually_exclusive_group()
@@ -363,6 +372,7 @@ def main(argv=None):
     add("apply", apply).add_argument("jobs", type=int, nargs="+")
     add("dismiss", dismiss).add_argument("jobs", type=int, nargs="+")
     add("recruiter", recruiter, True)
+    add("connect", connect, True)
     add("note", note, True).add_argument("--first-name")
     p = add("cv", cv, True).add_mutually_exclusive_group()
     p.add_argument("--tweaks")

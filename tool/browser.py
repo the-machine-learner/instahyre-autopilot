@@ -8,6 +8,7 @@ from .store import ROOT
 
 PROFILE = ROOT / "chrome_profile"
 HEADLESS = False
+SPEED = 1.0  # tests lower this
 
 
 class Browser:
@@ -30,8 +31,12 @@ class Browser:
             self.pw.stop()
 
 
+def wait(page, ms):
+    page.wait_for_timeout(ms * SPEED)
+
+
 def pause(lo=1.5, hi=4.0):
-    time.sleep(random.uniform(lo, hi))
+    time.sleep(random.uniform(lo, hi) * SPEED)
 
 
 def shot(page, name):

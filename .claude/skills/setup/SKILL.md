@@ -30,7 +30,7 @@ with `.venv/bin/python -m tool doctor` and fix only the MISSING lines.
    | `cvs` | One PDF: `default`. Several: match each to a role by its content, and set `cv:` on that role |
    | `experience` in config.yaml | Same as `years`, rounded |
    | `high` and `ultra` salary | Your estimate for their role and years in India: a fair offer, and a very good one |
-   | `cv_tweaks`, limits, `linkedin_lookup`, `use_notes` | Keep the defaults |
+   | `cv_tweaks`, limits, `use_notes` | Keep the defaults |
    | `note_intro`, `headline` | One short true line each |
 
    If the CV does not show something, leave it out or empty. Never invent it.
@@ -49,9 +49,6 @@ with `.venv/bin/python -m tool doctor` and fix only the MISSING lines.
      `max_changes` (default 4) and `max_added_skills` (default 2), copy the CV word for word into `cv/base.yaml` following
      `templates/cv_base.example.yaml`, and ask which true skills are missing from the CV for `extra_skills`. A tweaked CV uses
      this tool's plain layout, not their PDF's design.
-   - **Automatic LinkedIn lookup** (`linkedin_lookup: true`): the tool searches LinkedIn for recruiters by itself. LinkedIn does
-     not allow automated tools and may restrict the account. Turn it on only if they accept that.
-
 6. **Note and email: they must confirm these.** Real recruiters will read them.
    1. Write the wording from their CV: `note_intro`, `headline`, `experience`, the role `highlight` lines, and
       `templates/email.txt` and `templates/linkedin_note.txt` if the standard wording does not suit them. Keep the
@@ -74,5 +71,20 @@ with `.venv/bin/python -m tool doctor` and fix only the MISSING lines.
    Chrome window that opens. If "Sign in with Google" is refused there, use email and password on Instahyre. Google
    often blocks sign-in in a window controlled by a program.
 
-9. **Check.** Run `doctor`. When it says everything is ready, mention once that new jobs can be scanned every day
-   (`schedule --at 02:00`, off by default, reads only), then suggest `/find-jobs`.
+9. **Check.** Run `doctor` and fix what is MISSING.
+
+10. **Autopilot.** This is the main feature, so explain it and ask. Say it in your own words, with the risk:
+    > Autopilot runs every night. It applies on Instahyre to jobs that pass your bars, connects with the recruiter on LinkedIn, and
+    > leaves an email draft in Gmail. In the morning you find the email address with Apollo and press Send. It applies without
+    > asking you about each job. LinkedIn does not allow automated tools, and Instahyre may not either, so your accounts could be restricted.
+    > Do you want both parts, only the applying, or neither?
+    - **Both:** `autopilot: true` and `linkedin_automation: true`.
+    - **Only applying:** `autopilot: true`. You help with LinkedIn in `/outreach`.
+    - **Neither:** leave both false. You ask before each application.
+    Turned on: run `login` again if LinkedIn is new, then do a first run together with `run --limit 1` so they can watch it. If it goes
+    well, ask what time suits them and run `schedule --at 02:00`. Tell them to leave the Mac plugged in with the lid open. If it
+    sleeps, the run starts when it wakes. To have it wake by itself they can run this in Terminal and type their Mac
+    password: `sudo pmset repeat wakeorpoweron MTWRFSU 01:58:00`. It replaces any other repeating wake time they have set.
+    To stop everything later: `schedule --off` and `autopilot: false`.
+
+    Then suggest `/find-jobs`.

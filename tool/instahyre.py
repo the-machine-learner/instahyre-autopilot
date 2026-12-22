@@ -4,7 +4,7 @@ Reads jobs from the JSON the logged-in Instahyre page itself uses, and clicks th
 """
 import json
 
-from .browser import pause, shot
+from .browser import pause, shot, wait
 from .score import strip_html
 from .store import ToolError
 
@@ -29,7 +29,7 @@ def open_list(page, cfg):
     global LIST_URL
     LIST_URL = list_url(cfg)
     page.goto(LIST_URL, wait_until="domcontentloaded")
-    page.wait_for_timeout(WAIT)
+    wait(page, WAIT)
     if not logged_in(page):
         raise ToolError("Not logged in to Instahyre in the tool's Chrome. Run: .venv/bin/python -m tool login")
 
@@ -99,7 +99,7 @@ def _fresh_list(page):
     """Reload the job list so no popup from the previous job is in the way."""
     if LIST_URL:
         page.goto(LIST_URL, wait_until="domcontentloaded")
-        page.wait_for_timeout(WAIT)
+        wait(page, WAIT)
     _close_popups(page)
 
 
@@ -112,7 +112,7 @@ def _close_popups(page):
             x.first.click(timeout=3000)
         except Exception:  # noqa: BLE001
             page.keyboard.press("Escape")
-        page.wait_for_timeout(1000)
+        wait(page, 1000)
 
 
 def _find_card(page, job_id, tries=12):
@@ -121,7 +121,7 @@ def _find_card(page, job_id, tries=12):
         if page.evaluate(FIND_CARD, job_id):
             return True
         page.mouse.wheel(0, 4000)
-        page.wait_for_timeout(1500)
+        wait(page, 1500)
     return False
 
 
@@ -142,14 +142,14 @@ def apply(page, job_id):
         return "failed", "job card not found on the list page"
     pause()
     page.click(f'[data-bot-target="open-{job_id}"]')
-    page.wait_for_timeout(2500)
+    wait(page, 2500)
     btn = page.locator(".modal:visible button, [role=dialog]:visible button").filter(has_text="Apply")
     if btn.count() == 0:
         shot(page, f"no_apply_button_{job_id}")
         return "failed", "Apply button not found; see the screenshot in logs/"
     pause()
     btn.first.click()
-    page.wait_for_timeout(3000)
+    wait(page, 3000)
     shot(page, f"applied_{job_id}")
     ok = page.locator("text=/Application sent/i").count() > 0
     return ("applied", "Instahyre confirmed the application") if ok else (
@@ -161,6 +161,6 @@ def dismiss(page, job_id):
         return "failed", "Not interested button not found"
     pause()
     page.click(f'[data-bot-target="no-{job_id}"]')
-    page.wait_for_timeout(2000)
+    wait(page, 2000)
     shot(page, f"dismissed_{job_id}")
     return "dismissed", "clicked Not interested"
