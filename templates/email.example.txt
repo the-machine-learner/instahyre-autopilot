@@ -1,0 +1,16 @@
+Subject: Application for {job_title} at {company} | {my_title} | {headline}
+
+Hi {first_name},
+
+I'm applying for the {job_title} role at {company}. I'm a {my_title} with {years}+ years of experience. {availability}.
+
+{experience}
+
+Education: {education}
+Skills: {skills}
+
+My CV is attached. I'd be glad to talk whenever suits you.
+
+Best,
+{name}
+{phone} | LinkedIn: {linkedin}

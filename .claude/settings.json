@@ -1,0 +1,6 @@
+{
+  "permissions": {
+    "deny": ["Read(./.env)", "Edit(./.env)", "Read(./chrome_profile/**)"],
+    "ask": ["Bash(.venv/bin/python -m tool apply:*)", "Bash(.venv/bin/python -m tool dismiss:*)"]
+  }
+}

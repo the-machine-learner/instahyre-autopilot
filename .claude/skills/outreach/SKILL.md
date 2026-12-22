@@ -1,0 +1,37 @@
+---
+name: outreach
+description: Contact the recruiters of jobs already applied to, with a LinkedIn note and an email draft. Use when the user types /outreach or asks to message, connect with, or email a recruiter or HR.
+---
+# Outreach
+
+Run `.venv/bin/python -m tool leads` and take applied jobs whose tier is medium or better, best first. Do one recruiter at a time.
+
+1. **Find the recruiter.** `recruiter JOB`.
+   - Automatic lookup on: check the name and company against `show JOB`. A first-name match can be the wrong person;
+     ask them to confirm.
+   - Off: a LinkedIn search opens in their browser. They pick the person and paste the profile link. Save it with
+     `set JOB --recruiter-url LINK`. If they see the job on LinkedIn, save its age too: `set JOB --age-days N`.
+   Many recruiters work for an agency, not the hiring company, so search under the recruiter's own company.
+   Postings may show a partial name, or the agency's name as the person's name.
+
+2. **Connect.** `note JOB` opens the profile and prints the note. Use `--first-name` when the profile shows a better first
+   name than the posting. Tell them: Connect (or More > Connect) > Add a note > paste > Send. They click it themselves.
+   When they say it is sent: `mark JOB connected`.
+
+3. **Find the email** (high and ultra leads, or any they choose). They do this in their own browser:
+   1. Install the Apollo.io Chrome extension once, from https://www.apollo.io, and sign in.
+   2. On the recruiter's LinkedIn profile, open Apollo and click the button to show the email.
+      This uses their Apollo credits.
+   3. Paste the email here.
+   No email found: stay with the LinkedIn note. Do not guess addresses.
+
+4. **Draft.** `draft JOB --email X` previews it. Read it as the recruiter would: right name, right role, nothing untrue, same
+   title in the subject and body. Show it to them and fix the profile or template if something is off.
+   After they approve: add `--save`. It goes to Gmail Drafts with the CV attached.
+   Without Gmail set up, give them the text to copy, and remind them to attach the CV.
+
+5. **Send.** They open Gmail Drafts, read it once more and press Send. Then: `mark JOB sent`.
+
+6. **Ultra leads:** suggest also calling, if the recruiter shares a phone number on their profile.
+
+Finish with who was contacted, what is waiting on them, and that the list is in `data/leads.csv`.

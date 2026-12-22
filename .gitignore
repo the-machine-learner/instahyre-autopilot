@@ -1,0 +1,16 @@
+# Everything personal stays on your computer
+.env
+config.yaml
+profile.yaml
+templates/*.txt
+!templates/*.example.txt
+cv/*
+!cv/.gitkeep
+data/
+logs/
+chrome_profile/
+.venv/
+__pycache__/
+.DS_Store
+.claude/settings.local.json
+CLAUDE.local.md

@@ -1,0 +1,35 @@
+# Facts about you. Emails and scores use only this file, so keep everything true.
+name: Your Name
+phone: "+91-00000-00000"
+linkedin: "https://www.linkedin.com/in/your-profile/"
+years: 5
+availability: "I can join immediately"       # or "My notice period is 30 days"
+note_intro: "a software engineer (5 years: React, Java)"   # used in the LinkedIn note
+headline: "Immediate Joiner"                 # end of the email subject
+cv_file: "cv/Your_Name.pdf"
+
+skills: [python, java, react, sql, aws]      # skills you really have
+locations: [bangalore, bengaluru, pune, remote]
+domain_keywords: [scale, product, mentor]    # words in a posting that suit you
+
+# Roles you want. The first pattern that matches the job title wins.
+# title: how you describe yourself (add_senior puts "Senior" in front for senior postings).
+# highlight: one extra line shown for that kind of role.
+add_senior: true
+roles:
+  - {match: 'full[\s-]?stack', title: Full Stack Engineer, highlight: "One true result for full stack jobs"}
+  - {match: 'back[\s-]?end', title: Backend Engineer, highlight: "One true result for backend jobs"}
+  - {match: 'software|developer|engineer|\bsde\b', title: Software Engineer, highlight: "One true general result"}
+
+# Your work, grouped by company, newest first.
+experience:
+  - heading: "At Company A (Your Title, 2021-2026):"
+    bullets:
+      - "What you built and with which technologies"
+      - "The difference it made"
+education: "B.Tech in Your Subject, Your University (2021)"
+
+# Job titles you never want.
+skip_titles: ['\bqa\b', '\btest(er|ing)?\b', '\bdesigner\b']
+# Main skills of a different field. Flags a job only when none of your own skills match.
+other_field_skills: [photoshop, figma, selenium, sap]

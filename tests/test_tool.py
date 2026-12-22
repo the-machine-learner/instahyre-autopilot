@@ -1,0 +1,178 @@
+"""Offline tests. Instahyre is a fake page in headless Chrome; nothing reaches a real site or mailbox."""
+import contextlib
+import copy
+import io
+import json
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import yaml
+
+from tool import __main__ as cli
+from tool import browser, instahyre, mailer, score, store
+
+REPO = Path(__file__).resolve().parent.parent
+JOBS = {
+    11: dict(title="Senior Backend Engineer", keywords=["Java", "AWS"], workex_min=4, workex_max=8, recruiter_name="Asha Rao",
+             recruiter_company_name="Acme", description="<p>Scale a product. 30-40 LPA</p>"),
+    12: dict(title="QA Tester", keywords=["Selenium"], workex_min=2, workex_max=4, recruiter_name="",
+             recruiter_company_name="Agency", description="Testing"),
+    13: dict(title="Software Engineer", keywords=["React"], workex_min=3, workex_max=7, recruiter_name="Dev",
+             recruiter_company_name="Agency", description="Build"),
+}
+# Applying to a job opens the next job's popup, like the real site. Job 13 never confirms.
+PAGE = """<body><script>
+const ids = [11, 12, 13];
+window.angular = {element: el => ({scope: () => ({opp: {job: {id: +el.dataset.id}}})})};
+const hit = (a, id) => fetch('/hit/' + a + '/' + id);
+function openM(id) { document.getElementById('m')?.remove();
+  document.body.insertAdjacentHTML('beforeend', `<div id=m class=modal style="position:fixed;inset:0;background:#fff">
+   <button class=close onclick="this.parentElement.remove()">x</button><button onclick="ap(${id})">Apply</button></div>`); }
+function ap(id) { hit('apply', id); if (id != 13) { openM(12); document.getElementById('m').append('Application sent to Acme!'); } }
+for (const id of ids) document.write(`<p><a data-id=${id} ng-click="openApplyModal(opp)" onclick="openM(${id})">View</a>
+  <button data-id=${id} ng-click="submitChoice(opp, false)" onclick="hit('no', ${id})">Not interested</button></p>`);
+</script></body>"""
+
+
+class FlowTest(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.dir, ignore_errors=True)
+        for n in ("config", "profile"):
+            shutil.copy(REPO / f"{n}.example.yaml", self.dir / f"{n}.yaml")
+        shutil.copy(REPO / "profile.example.yaml", self.dir)
+        (self.dir / "templates").mkdir()
+        for n in ("email", "linkedin_note"):
+            shutil.copy(REPO / "templates" / f"{n}.example.txt", self.dir / "templates" / f"{n}.txt")
+        (self.dir / "cv").mkdir()
+        (self.dir / "cv" / "Your_Name.pdf").write_bytes(b"%PDF-1.4 test")
+        self.hits, self.logged_in = [], True
+        real_enter = browser.Browser.__enter__
+
+        def enter(b):
+            real_enter(b)
+            b.ctx.route("**/*", self.route)
+            return b
+
+        for p in (mock.patch.object(store, "ROOT", self.dir), mock.patch.object(browser, "ROOT", self.dir),
+                  mock.patch.object(mailer, "ROOT", self.dir), mock.patch.object(browser, "PROFILE", self.dir / "chrome"),
+                  mock.patch.object(browser, "HEADLESS", True), mock.patch.object(instahyre, "WAIT", 200),
+                  mock.patch.object(instahyre, "pause", lambda *a: None), mock.patch.object(cli, "pause", lambda *a: None),
+                  mock.patch.object(browser.Browser, "__enter__", enter), mock.patch.object(cli.webbrowser, "open")):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def route(self, r):
+        u = r.request.url
+        if "/hit/" in u:
+            self.hits.append(tuple(u.split("/")[-2:]))
+            return r.fulfill(body="ok")
+        if "fetch_navbar_count" in u:
+            return r.fulfill(status=200 if self.logged_in else 401, json={})
+        if "anon_employer" in u:
+            i = int(u.split("jobId=")[1])
+            return r.fulfill(json={"company_name": "Acme", "jobs": [dict(JOBS[i], id=i, locations=json.dumps(["Pune"]),
+                                                                            opportunity_url=f"/job-{i}")]})
+        if "candidate_matching?" in u:
+            return r.fulfill(json={"meta": {"next": None}, "objects": [
+                {"id": i, "employer": {"id": 1, "company_name": "Acme"}, "job": {"id": i, "title": j["title"], "opportunity_url": "/"}}
+                for i, j in JOBS.items()]})
+        return r.fulfill(body=PAGE, content_type="text/html")
+
+    def run_cli(self, *args):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            code = cli.main([str(a) for a in args])
+        return code, out.getvalue()
+
+    def job(self, i):
+        con = store.connect()
+        try:
+            return store.get(con, i)
+        finally:
+            con.close()
+
+    def test_whole_flow(self):
+        code, out = self.run_cli("scan")
+        self.assertEqual(code, 0, out)
+        self.assertIn("3 new jobs saved", out)
+        self.assertEqual(self.hits, [])  # scanning clicks nothing
+        self.assertEqual((self.job(11)["salary"], self.job(11)["tier"]), (35.0, "medium"))
+        self.assertIn("skip rule", self.job(12)["flag"])
+
+        code, out = self.run_cli("apply", 11, 13)
+        self.assertEqual(self.hits, [("apply", "11"), ("apply", "13")], out)  # never the popup's job 12
+        self.assertEqual((self.job(11)["status"], self.job(13)["status"]), ("applied", "check"))
+        code, out = self.run_cli("apply", 11)
+        self.assertEqual((code, len(self.hits)), (2, 2), out)  # no second application
+
+        self.run_cli("dismiss", 12)
+        self.assertEqual(self.hits[-1], ("no", "12"))
+        self.assertIn("0 not seen before", self.run_cli("scan")[1])
+
+        self.run_cli("recruiter", 11)
+        self.assertIn("Asha%20Rao%20Acme", cli.webbrowser.open.call_args[0][0])
+        self.assertEqual(self.run_cli("set", 11, "--recruiter-url", "https://evil.example/in/x")[0], 2)
+        self.run_cli("set", 11, "--recruiter-url", "https://www.linkedin.com/in/asha/?x=1")
+        self.assertEqual(self.job(11)["tier"], "ultra")  # in-house recruiter found
+        self.assertIn("Hi Asha, I applied for the Senior Backend Engineer role", self.run_cli("note", 11)[1])
+
+        with mock.patch.object(mailer, "save_draft") as sd:
+            out = self.run_cli("draft", 11, "--email", "asha@acme.com")[1]
+            self.assertIn("| Senior Backend Engineer |", out)
+            self.assertIn("I'm a Senior Backend Engineer with", out)
+            self.assertNotIn("{", out)
+            sd.assert_not_called()
+            self.run_cli("draft", 11, "--email", "asha@acme.com", "--save")
+            sd.assert_called_once()
+        self.run_cli("mark", 11, "sent")
+        self.assertEqual(self.job(11)["outreach"], "sent")
+        self.assertIn("Acme", (self.dir / "data" / "leads.csv").read_text())
+
+    def test_limits_and_login(self):
+        self.run_cli("scan")
+        cfg = yaml.safe_load((self.dir / "config.yaml").read_text())
+        (self.dir / "config.yaml").write_text(yaml.safe_dump(dict(cfg, daily_apply_limit=1)))
+        code, out = self.run_cli("apply", 11, 13)
+        self.assertEqual((code, self.hits), (2, []), out)
+        self.logged_in = False
+        code, out = self.run_cli("apply", 11)
+        self.assertEqual((code, self.hits), (2, []))
+        self.assertIn("Not logged in", out)
+
+    def test_doctor_flags_example_profile(self):
+        code, out = self.run_cli("doctor")
+        self.assertEqual(code, 1)
+        self.assertIn("MISSING profile.yaml", out)
+        self.assertIn("MISSING Gmail", out)
+        self.assertIn("OK      Instahyre login", out)
+        self.assertIn("OK      Email and note templates", out)
+
+
+class RulesTest(unittest.TestCase):
+    def test_tier(self):
+        cfg = yaml.safe_load((REPO / "config.example.yaml").read_text())
+        j = dict(fit=90, salary=30, age_days=3, company="Acme", recruiter_company="Agency", recruiter_url=None)
+        for change, want in [({}, "ultra"), ({"age_days": 10}, "high"), ({"age_days": 30}, "low"), ({"fit": 50}, "low"),
+                             ({"age_days": None}, "medium"), ({"salary": None}, "medium"),
+                             ({"age_days": None, "recruiter_url": "x"}, "medium")]:
+            self.assertEqual(score.tier(dict(copy.deepcopy(j), **change), cfg), want, change)
+
+    def test_salary(self):
+        for text, want in [("20-30 LPA", 25), ("CTC 18 lakhs", 18), ("used by 40 million people", None), ("5-8 years", None)]:
+            self.assertEqual(score.salary_from_text(text), want, text)
+
+    def test_message(self):
+        with tempfile.NamedTemporaryFile(suffix=".pdf") as f:
+            msg = mailer.message("a@b.co", "hr@acme.com", "S", "Body", Path(f.name))
+            self.assertEqual(len(list(msg.iter_attachments())), 1)
+            for bad in ("https://www.linkedin.com/in/x", "a@b.co, c@d.co", "x"):
+                with self.assertRaises(store.ToolError):
+                    mailer.message("a@b.co", bad, "S", "Body", Path(f.name))
+
+
+if __name__ == "__main__":
+    unittest.main()

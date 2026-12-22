@@ -1,0 +1,297 @@
+"""Commands Claude runs for you. See CLAUDE.md.
+
+    python -m tool doctor                       what is set up and what is missing
+    python -m tool login                        log in once in the tool's Chrome
+    python -m tool scan [--limit 10]            read and score new jobs (clicks nothing)
+    python -m tool leads [--all]                list saved jobs
+    python -m tool show JOB                     one job in full
+    python -m tool set JOB [--salary N] [--fit N] [--age-days N] [--recruiter-url URL]
+    python -m tool apply JOB [JOB ...]          click Apply for these jobs
+    python -m tool dismiss JOB [JOB ...]        click Not interested for these jobs
+    python -m tool recruiter JOB                find the recruiter, or open a LinkedIn search
+    python -m tool note JOB [--first-name X]    open the profile and print the connection note
+    python -m tool draft JOB [--email X] [--first-name X] [--save]   preview the email; --save puts it in Gmail Drafts
+    python -m tool mark JOB connected|sent|skipped
+"""
+import argparse
+import sys
+import time
+import webbrowser
+
+from . import instahyre, linkedin, mailer, score, store
+from .browser import Browser, pause
+from .store import ToolError
+
+
+def rescore(con, job, cfg):
+    job["tier"] = score.tier(job, cfg)
+    store.save(con, job)
+    return job
+
+
+def line(j):
+    sal = f"{j['salary']:g}L ({j['salary_source']})" if j["salary"] else "salary unknown"
+    age = f"{j['age_days']}d old" if j["age_days"] is not None else "date unknown"
+    s = f"{j['job_id']} | {j['tier']} | fit {j['fit']} | {j['company']} - {j['job_title']} | {sal} | {age} | {j['status']}"
+    if j["outreach"]:
+        s += f", {j['outreach']}"
+    return s + (f" | FLAG: {j['flag']}" if j["flag"] else "")
+
+
+def doctor(a, con):
+    cfg, profile = store.load()
+    ok = True
+
+    def report(good, name, fix=""):
+        nonlocal ok
+        ok = ok and good
+        print(f"{'OK     ' if good else 'MISSING'} {name}" + ("" if good else f" -> {fix}"))
+
+    def works(fn):
+        try:
+            fn()
+            return True, ""
+        except (ToolError, OSError) as e:
+            return False, str(e)
+
+    example = store.load_yaml("profile.example.yaml")
+    same = [k for k in ("name", "phone", "linkedin", "roles", "experience", "education", "note_intro") if profile.get(k) == example[k]]
+    report(not same, "profile.yaml has your details", "still the example text: " + ", ".join(same))
+    good, why = works(lambda: mailer.cv_path(profile))
+    report(good, "CV PDF", why)
+    good, why = works(mailer.check_login)
+    report(good, "Gmail login (for drafts)", why)
+    sample = dict(job_title="Senior Software Engineer", company="Example Company", recruiter_name="Priya", my_title="Engineer")
+    good, why = works(lambda: (mailer.note(sample, profile, cfg["note_max_chars"]), mailer.email(sample, profile)))
+    report(good, "Email and note templates", why)
+    try:
+        with Browser() as b:
+            b.page.goto(instahyre.list_url(cfg), wait_until="domcontentloaded")
+            b.page.wait_for_timeout(2000)
+            report(instahyre.logged_in(b.page), "Instahyre login", "run: .venv/bin/python -m tool login")
+            if cfg.get("linkedin_lookup"):
+                report(linkedin.logged_in(b.page), "LinkedIn login", "run: .venv/bin/python -m tool login")
+    except Exception as e:  # noqa: BLE001
+        report(False, "Google Chrome window", f"install Chrome, or close the tool's open Chrome window ({str(e).splitlines()[0][:150]})")
+    print("Everything is ready." if ok else "Fix the MISSING lines, then run doctor again.")
+    return 0 if ok else 1
+
+
+def login(a, con):
+    cfg, _ = store.load()
+    want_li = bool(cfg.get("linkedin_lookup"))
+    with Browser() as b:
+        b.page.goto(instahyre.BASE + "/login/")
+        if want_li:
+            b.ctx.new_page().goto("https://www.linkedin.com/login")
+        print("Log in in the Chrome window that opened. Waiting up to 10 minutes.", flush=True)
+        insta = li = False
+        for _ in range(200):
+            time.sleep(3)
+            try:
+                insta = instahyre.logged_in(b.page)
+            except Exception:  # noqa: BLE001 - page is changing
+                if not b.ctx.pages:
+                    raise ToolError("The Chrome window was closed before login finished. Run login again.")
+            li = not want_li or any(c["name"] == "li_at" for c in b.ctx.cookies())
+            if insta and li:
+                time.sleep(2)
+                print("Logged in. This is saved on this computer.")
+                return 0
+    raise ToolError(f"Timed out. Instahyre: {'ok' if insta else 'not logged in'}. LinkedIn: {'ok' if li else 'not logged in'}.")
+
+
+def scan(a, con):
+    cfg, profile = store.load()
+    known, new = store.known_ids(con), 0
+    with Browser() as b:
+        instahyre.open_list(b.page, cfg)
+        jobs = instahyre.list_jobs(b.page, cfg)
+        todo = [j for j in jobs if j["job_id"] not in known]
+        print(f"{len(jobs)} jobs on your Instahyre list, {len(todo)} not seen before. Reading up to {a.limit}.")
+        for j in todo[:a.limit]:
+            job = instahyre.job_detail(b.page, j["employer_id"], j["job_id"])
+            if not job:
+                print(f"{j['job_id']} | could not read this job, skipped")
+                continue
+            job.update(status="found", found_at=time.strftime("%Y-%m-%d %H:%M"), flag=score.wrong_field(job, profile),
+                       my_title=score.my_title(job["job_title"], profile), salary=score.salary_from_text(job["description"]),
+                       age_days=None, recruiter_url=None, outreach=None)
+            job["salary_source"] = "posting" if job["salary"] else None
+            job["fit"], job["fit_detail"] = score.fit(job, profile)
+            print(line(rescore(con, job, cfg)))
+            new += 1
+            pause(0.5, 1.5)
+    store.export_csv(con)
+    print(f"{new} new jobs saved. Nothing was applied to or dismissed.")
+
+
+def leads(a, con):
+    rows = [j for j in store.all_jobs(con) if a.all or j["status"] not in ("dismissed", "skipped")]
+    print("\n".join(line(j) for j in rows) or "No jobs saved yet. Run scan.")
+    print("CSV:", store.export_csv(con))
+
+
+def show(a, con):
+    for k, v in store.get(con, a.job).items():
+        if v not in (None, "", []):
+            print(f"{k}: {v}")
+
+
+def set_(a, con):
+    cfg, _ = store.load()
+    job = store.get(con, a.job)
+    if a.salary is not None:
+        job.update(salary=a.salary, salary_source="estimate")
+    if a.fit is not None:
+        job.update(fit=max(0, min(100, a.fit)), fit_detail=(job["fit_detail"] or "") + f"; set to {a.fit}")
+    if a.age_days is not None:
+        job["age_days"] = a.age_days
+    if a.recruiter_url:
+        if not a.recruiter_url.startswith("https://www.linkedin.com/in/"):
+            raise ToolError("The profile link must start with https://www.linkedin.com/in/")
+        job["recruiter_url"] = a.recruiter_url.split("?")[0]
+    print(line(rescore(con, job, cfg)))
+
+
+def _click_each(a, con, action, kind, limit=None):
+    cfg, _ = store.load()
+    jobs = [store.get(con, i) for i in dict.fromkeys(a.jobs)]
+    for j in jobs:
+        if j["status"] in ("applied", "check", "dismissed"):
+            raise ToolError(f"Job {j['job_id']} is already '{j['status']}'. Nothing was clicked.")
+    if limit is not None:
+        left = limit - store.count_today(con, kind)
+        if len(jobs) > left:
+            raise ToolError(f"Daily limit: {max(0, left)} left today, you asked for {len(jobs)}. Nothing was clicked.")
+    failed = 0
+    with Browser() as b:
+        instahyre.open_list(b.page, cfg)
+        for j in jobs:
+            try:
+                status, msg = action(b.page, j["job_id"])
+            except Exception as e:  # noqa: BLE001 - the click may or may not have landed
+                status, msg = "check", f"stopped part-way, check Instahyre: {str(e).splitlines()[0][:150]}"
+            if status == "failed":
+                failed += 1
+            else:
+                store.save(con, {"job_id": j["job_id"], "status": status})
+                store.log(con, j["job_id"], kind, msg)
+            print(f"{j['job_id']} | {j['company']} - {j['job_title']} | {status}: {msg}", flush=True)
+            pause(3, 7)
+    store.export_csv(con)
+    return 1 if failed else 0
+
+
+def apply(a, con):
+    return _click_each(a, con, instahyre.apply, "apply", store.load()[0]["daily_apply_limit"])
+
+
+def dismiss(a, con):
+    return _click_each(a, con, instahyre.dismiss, "dismiss")
+
+
+def recruiter(a, con):
+    cfg, _ = store.load()
+    job = store.get(con, a.job)
+    if not cfg.get("linkedin_lookup"):
+        who = job["recruiter_name"] or job["recruiter_designation"] or "recruiter"
+        webbrowser.open(linkedin.search_url(f"{who} {job['recruiter_company'] or job['company']}"))
+        print(f"Opened a LinkedIn search in your browser for {who} at {job['recruiter_company'] or job['company']}.\n"
+              f"Save the right profile with: set {a.job} --recruiter-url LINK")
+        return
+    if store.count_today(con, "lookup") >= cfg["daily_lookup_limit"]:
+        raise ToolError("Daily LinkedIn lookup limit reached.")
+    with Browser() as b:
+        if not linkedin.logged_in(b.page):
+            raise ToolError("Not logged in to LinkedIn in the tool's Chrome. Run: .venv/bin/python -m tool login")
+        store.log(con, a.job, "lookup")
+        found = linkedin.find_job(b.page, job["company"], job["job_title"])
+        url, how = linkedin.find_person(b.page, job["recruiter_name"], job["recruiter_company"],
+                                        job["recruiter_designation"], job["company"])
+    if found:
+        job.update(li_job_url=found["url"], age_days=found["age_days"])
+    if url:
+        job["recruiter_url"] = url
+    print(f"Recruiter: {url or '-'} ({how})\nLinkedIn job post: {found['url'] if found else 'not found'}")
+    print(line(rescore(con, job, cfg)))
+
+
+def note(a, con):
+    cfg, profile = store.load()
+    job = store.get(con, a.job)
+    if not job["recruiter_url"]:
+        raise ToolError(f"No recruiter profile yet. Run: recruiter {a.job}")
+    text = mailer.note(job, profile, cfg["note_max_chars"], a.first_name)
+    webbrowser.open(job["recruiter_url"])
+    print(f"Opened {job['recruiter_url']} in your browser.\nNote ({len(text)} characters):\n\n{text}")
+
+
+def draft(a, con):
+    _, profile = store.load()
+    job = store.get(con, a.job)
+    to = a.email or job["recruiter_email"]
+    subject, body = mailer.email(job, profile, a.first_name)
+    cv = mailer.cv_path(profile)
+    print(f"To: {to or '(not set)'}\nSubject: {subject}\nAttachment: {cv.name}\n\n{body}")
+    if not a.save:
+        print("Preview only. Nothing was saved.")
+        return
+    if not to:
+        raise ToolError("Add the recruiter's address with --email.")
+    mailer.save_draft(to, subject, body, cv)
+    store.save(con, {"job_id": a.job, "recruiter_email": to, "outreach": "drafted"})
+    store.log(con, a.job, "draft")
+    print("Saved in Gmail Drafts. It has not been sent.")
+
+
+def mark(a, con):
+    store.get(con, a.job)
+    store.save(con, {"job_id": a.job, "status" if a.what == "skipped" else "outreach": a.what})
+    store.log(con, a.job, a.what)
+    print(line(store.get(con, a.job)))
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="tool", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    def add(name, fn, job=False):
+        p = sub.add_parser(name)
+        p.set_defaults(fn=fn)
+        if job:
+            p.add_argument("job", type=int)
+        return p
+
+    add("doctor", doctor)
+    add("login", login)
+    add("scan", scan).add_argument("--limit", type=int, default=10)
+    add("leads", leads).add_argument("--all", action="store_true")
+    add("show", show, True)
+    p = add("set", set_, True)
+    p.add_argument("--salary", type=float)
+    p.add_argument("--fit", type=int)
+    p.add_argument("--age-days", type=int)
+    p.add_argument("--recruiter-url")
+    add("apply", apply).add_argument("jobs", type=int, nargs="+")
+    add("dismiss", dismiss).add_argument("jobs", type=int, nargs="+")
+    add("recruiter", recruiter, True)
+    add("note", note, True).add_argument("--first-name")
+    p = add("draft", draft, True)
+    p.add_argument("--email")
+    p.add_argument("--first-name")
+    p.add_argument("--save", action="store_true")
+    add("mark", mark, True).add_argument("what", choices=["connected", "sent", "skipped"])
+    a = ap.parse_args(argv)
+    con = store.connect()
+    try:
+        return a.fn(a, con) or 0
+    except ToolError as e:
+        print(f"STOPPED: {e}", file=sys.stderr)
+        return 2
+    finally:
+        con.close()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

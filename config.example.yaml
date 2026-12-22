@@ -1,0 +1,16 @@
+# Your rules. Claude fills these in during /setup; you can edit them any time.
+experience: 5              # years, used to filter Instahyre
+daily_apply_limit: 10      # most applications per day
+daily_lookup_limit: 10     # most automatic LinkedIn lookups per day
+
+# true  = the tool's own Chrome searches LinkedIn for the recruiter (read only).
+#         LinkedIn does not allow automated tools and may restrict accounts that use them.
+# false = the tool opens a LinkedIn search in your normal browser and you paste the profile link.
+linkedin_lookup: false
+note_max_chars: 200        # LinkedIn's limit for connection notes differs by plan
+
+# Lead tiers. fit is 0-100, salary in lakhs per year, age in days since posting.
+tiers:
+  medium: {fit: 60, max_age: 21}
+  high:   {fit: 70, salary: 20, max_age: 14}
+  ultra:  {fit: 80, salary: 25, max_age: 7}

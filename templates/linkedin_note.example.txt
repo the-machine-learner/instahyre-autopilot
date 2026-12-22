@@ -1,0 +1,1 @@
+Hi {first_name}, I applied for the {job_title} role at {company}. I'm {note_intro}. Would be glad to connect.
