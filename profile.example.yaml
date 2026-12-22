@@ -14,7 +14,7 @@ cvs:
   # frontend: "cv/frontend.pdf"
   # ai: "cv/ai.pdf"
 
-# What you want next. Claude asks you this first in /setup and judges every job against it.
+# What you want next. Claude drafts this from your CV in /setup, you correct it, and it judges every job against it.
 looking_for:
   summary: "Backend or full stack role on a product team, hands-on coding"
   seniority: "senior individual contributor, not a people manager"

@@ -19,7 +19,7 @@ folder in Claude Code and type `/setup`.
 - **Claude Code** (required, see step 1). It needs a paid Claude plan or an Anthropic Console account; the free Claude plan does not
   include it
 - An Instahyre account with your profile filled in, a LinkedIn account and a Gmail account
-- Optional: a free [Apollo.io](https://www.apollo.io) account, to look up recruiter emails
+- Optional: a free [Apollo.io](https://www.apollo.io) account, to find recruiter emails and phone numbers
 
 ## Step 1: Install Claude Code
 
@@ -60,18 +60,20 @@ If you use git, clone it instead.
 2. Type `claude` and press Enter. Choose to trust the folder when asked.
 3. Type `/setup` and press Enter.
 
-Setup takes about 20 minutes. Claude helps you with:
+Setup takes about 15 minutes. **Claude fills in almost everything from your CV. You only check it and correct it.**
 
-1. Your CV as a PDF in the `cv` folder: one, or several for different roles
-2. What you are looking for: roles, experience, cities, salary and deal-breakers
-3. Your LinkedIn note and email, which **you read and confirm** (see below)
-4. A Gmail **app password**, a 16-letter code that lets the tool save drafts. You type it into a file yourself. **Never
+1. You put your CV as a PDF in the `cv` folder: one, or several for different roles.
+2. Claude reads it and works out your skills, experience, target roles, cities, salary bars and wording. It shows you one table
+   that marks each value as **from your CV**, **a guess** or **a default**. Say what to change in plain words, such as "add
+   Pune" or "I don't want lead roles". If it is right, say "looks good".
+3. You read and confirm your LinkedIn note and email (see below).
+4. You create a Gmail **app password**, a 16-letter code that lets the tool save drafts. You type it into a file yourself. **Never
    paste a password into the chat.**
-5. Logging in to Instahyre once, in the tool's own Chrome window
+5. You log in to Instahyre once, in the tool's own Chrome window
 
 ### Your CV: one, several, or adjusted per job
 
-Setup asks which you want. **If you just add one PDF, everything works with no further settings.**
+**If you just add one PDF, everything works with no further settings.** Add several and Claude matches each to a role by reading it.
 
 | Choice | What you do | What recruiters get |
 |---|---|---|
@@ -174,7 +176,7 @@ few left.
 
 Claude continues with this for High and Ultra jobs, or any job you choose.
 
-1. On the recruiter's LinkedIn profile, open the Apollo extension and click the button that shows their email.
+1. Find the recruiter's email with Apollo (next section).
 2. Paste the email into the chat.
 3. Claude picks the CV for this job, or shows you an adjusted copy to confirm if you turned tweaks on.
 4. Claude shows you the full email. When you approve it, it's saved in Gmail Drafts with your CV attached.
@@ -182,14 +184,49 @@ Claude continues with this for High and Ultra jobs, or any job you choose.
 
 No email found? The LinkedIn request is enough. Claude never guesses an address.
 
-<!-- PHOTO 10: docs/images/10-apollo-email.png -->
-<!-- PHOTO 11: docs/images/11-gmail-draft.png -->
+<!-- PHOTO 10: docs/images/10-gmail-draft.png -->
 
-## Tell it what you want
+### Find emails and phone numbers with Apollo
 
-`/setup` asks what you are looking for before it scores anything. Your CV shows what you have done, not what you want next.
+Apollo.io is a contact database with a Chrome extension that works on LinkedIn profiles. It's a separate service, and you use it
+yourself in your normal Chrome.
 
-| Claude asks about | Example answer | How it is used |
+**Set it up once (about 5 minutes)**
+
+1. Create an account at [apollo.io](https://www.apollo.io). There is a free plan.
+2. Install the [Apollo Chrome extension](https://www.apollo.io/product/chrome-extension) and log in to it.
+3. Click the puzzle icon in Chrome's toolbar and pin Apollo, so it's easy to find.
+
+**For each recruiter**
+
+1. Open their LinkedIn profile. Claude gives you the link.
+2. Open Apollo: click its tab at the edge of the page, or its icon in the toolbar.
+3. Click the button that shows the **email**, and paste the email into the chat.
+4. For an Ultra lead, click the button that shows the **phone number** too, and call them.
+
+Apollo changes its button names now and then. Look for words like "access email" or "reveal".
+
+**Make your free credits last**
+
+- Each reveal uses credits. The free plan gives you a limited number, and unused credits don't carry over to the next cycle.
+  Your balance is in your Apollo account settings.
+- Reveal emails for Ultra leads first, then High. Reveal phone numbers only for Ultra.
+- Look on the LinkedIn profile first. Some recruiters post their email there, which costs nothing.
+- Use one account. Apollo's [terms](https://www.apollo.io/terms) don't allow several accounts to get more free credits, and it can
+  close them.
+- Out of credits? The LinkedIn request still works without an email.
+
+Not everyone is in Apollo, and some details are out of date. If an email bounces, don't try to guess another one.
+
+<!-- PHOTO 11: docs/images/11-apollo-install.png -->
+<!-- PHOTO 12: docs/images/12-apollo-reveal.png -->
+
+## What it looks for
+
+Claude guesses these from your CV during `/setup`, and you correct them. Check the guesses with care: your CV shows what you have
+done, not what you want next. Claude always asks for your notice period, because CVs rarely say it.
+
+| Setting | Example | How it is used |
 |---|---|---|
 | Roles you want | Backend, full stack | Matching titles earn 25 fit points, and set your title in the email |
 | Roles you never want | QA, support | Flagged as the wrong field |
@@ -199,7 +236,8 @@ No email found? The LinkedIn request is enough. Claude never guesses an address.
 | Salary | 23L is worth extra effort, 25L is exciting | Sets the High and Ultra bars |
 | Must have, and avoid | Mostly coding; no night shifts | Moves a job to "not sure" or "not recommended" |
 
-Changed your mind? Tell Claude, for example "I only want remote roles now", and it updates your settings.
+Changed your mind? Tell Claude, for example "I only want remote roles now", and it updates your settings. You can
+also edit `profile.yaml` and `config.yaml` yourself.
 
 ## How leads are ranked
 

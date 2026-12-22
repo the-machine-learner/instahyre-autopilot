@@ -36,12 +36,13 @@ prints the text to send as a normal LinkedIn message, which needs no note. Then 
    Show the finished note first and ask if it is fine for this recruiter. If they want different words just this once, give
    them the edited text; if they want it for everyone, change the template and confirm it again (setup, step 6).
 
-3. **Find the email** (high and ultra leads, or any they choose). They do this in their own browser:
-   1. Install the Apollo.io Chrome extension once, from https://www.apollo.io, and sign in.
-   2. On the recruiter's LinkedIn profile, open Apollo and click the button to show the email.
-      This uses their Apollo credits.
-   3. Paste the email here.
-   No email found: stay with the LinkedIn note. Do not guess addresses.
+3. **Find the email** (high and ultra leads, or any they choose). They do this with the Apollo extension in their own Chrome;
+   the README section "Find emails and phone numbers with Apollo" has the setup. On the recruiter's LinkedIn profile they open
+   Apollo, reveal the email, and paste it here.
+   - Credits are limited, so go in tier order: ultra, then high. A phone number is worth a reveal only for ultra leads.
+   - Out of credits: wait for the monthly reset, use a paid plan, or stay with the LinkedIn request. Do not suggest extra
+     Apollo accounts; Apollo's terms forbid them and it may close the account.
+   - No email found: stay with the LinkedIn request. Do not guess addresses.
 
 4. **CV.** `cv JOB` shows which CV this job gets. If another of their CVs fits better, suggest it: `set JOB --cv NAME`.
    Only if `cv_tweaks` is not `none`, and a change would really help for this job:
@@ -59,6 +60,6 @@ prints the text to send as a normal LinkedIn message, which needs no note. Then 
 
 6. **Send.** They open Gmail Drafts, read it once more and press Send. Then: `mark JOB sent`.
 
-7. **Ultra leads:** suggest also calling, if the recruiter shares a phone number on their profile.
+7. **Ultra leads:** suggest also calling, once, in working hours, if they revealed a number in Apollo or it is on the profile.
 
 Finish with who was contacted, what is waiting on them, and that the list is in `data/leads.csv`.
