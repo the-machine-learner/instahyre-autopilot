@@ -1,5 +1,5 @@
 # Your rules. Claude fills these in during /setup; you can edit them any time.
-experience: 5              # years, used to filter Instahyre
+experience: 5              # years, the experience filter on your Instahyre list
 daily_apply_limit: 10      # most applications per day
 daily_lookup_limit: 10     # most automatic LinkedIn lookups per day
 
@@ -12,5 +12,5 @@ note_max_chars: 200        # LinkedIn's limit for connection notes differs by pl
 # Lead tiers. fit is 0-100, salary in lakhs per year, age in days since posting.
 tiers:
   medium: {fit: 60, max_age: 21}
-  high:   {fit: 70, salary: 20, max_age: 14}
+  high:   {fit: 70, salary: 23, max_age: 14}
   ultra:  {fit: 80, salary: 25, max_age: 7}

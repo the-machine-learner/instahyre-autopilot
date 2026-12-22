@@ -1,8 +1,8 @@
 """Offline tests. Instahyre is a fake page in headless Chrome; nothing reaches a real site or mailbox."""
 import contextlib
-import copy
 import io
 import json
+import re
 import shutil
 import tempfile
 import unittest
@@ -153,13 +153,26 @@ class FlowTest(unittest.TestCase):
 
 
 class RulesTest(unittest.TestCase):
-    def test_tier(self):
+    def test_tier_matches_readme_examples(self):
         cfg = yaml.safe_load((REPO / "config.example.yaml").read_text())
-        j = dict(fit=90, salary=30, age_days=3, company="Acme", recruiter_company="Agency", recruiter_url=None)
-        for change, want in [({}, "ultra"), ({"age_days": 10}, "high"), ({"age_days": 30}, "low"), ({"fit": 50}, "low"),
-                             ({"age_days": None}, "medium"), ({"salary": None}, "medium"),
-                             ({"age_days": None, "recruiter_url": "x"}, "medium")]:
-            self.assertEqual(score.tier(dict(copy.deepcopy(j), **change), cfg), want, change)
+        section = (REPO / "README.md").read_text().split("### Examples")[1].split("\n## ")[0]
+        rows = [[c.strip() for c in l.strip("|").split("|")] for l in section.splitlines() if l.startswith("| ")][1:]
+        ranked = [r for r in rows if r[1] != "-"]
+        self.assertEqual(len(ranked), 9)
+        for name, fit, sal, on_li, rec, want, _ in ranked:
+            days = re.search(r"(\d+) day", on_li)
+            job = dict(fit=int(fit), salary=float(sal.rstrip("L")), age_days=int(days.group(1)) if days else None, company="Acme",
+                       recruiter_company="Acme" if rec.startswith("In-house") else "Agency",
+                       recruiter_url="x" if "profile found" in rec else None)
+            self.assertEqual(score.tier(job, cfg)[0], want.strip("*").lower(), name)
+        job = dict(fit=90, salary=None, age_days=1, company="Acme")
+        self.assertEqual(score.tier(job, cfg), ("medium", "posted 1 day ago; salary unknown"))
+
+    def test_experience_range(self):
+        profile = dict(years=5, skills=[], domain_keywords=[], locations=[], looking_for={"experience_range": [4, 8]})
+        for lo, hi, pts in [(7, 10, 20), (9, 12, 12), (12, 15, 4), (0, 2, 4)]:
+            job = dict(job_title="x", keywords=[], description="", locations=[], exp_min=lo, exp_max=hi)
+            self.assertIn(f"experience {pts}/20", score.fit(job, profile)[1])
 
     def test_salary(self):
         for text, want in [("20-30 LPA", 25), ("CTC 18 lakhs", 18), ("used by 40 million people", None), ("5-8 years", None)]:

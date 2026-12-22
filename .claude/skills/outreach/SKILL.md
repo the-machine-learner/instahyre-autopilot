@@ -11,6 +11,8 @@ Run `.venv/bin/python -m tool leads` and take applied jobs whose tier is medium 
      ask them to confirm.
    - Off: a LinkedIn search opens in their browser. They pick the person and paste the profile link. Save it with
      `set JOB --recruiter-url LINK`. If they see the job on LinkedIn, save its age too: `set JOB --age-days N`.
+   The tier can change here: a LinkedIn post gives the posting date, and an in-house recruiter can stand in for a missing
+   one. Tell them when it does, using the "why" text. High and ultra leads get an email only after the profile is found.
    Many recruiters work for an agency, not the hiring company, so search under the recruiter's own company.
    Postings may show a partial name, or the agency's name as the person's name.
 

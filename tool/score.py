@@ -52,11 +52,12 @@ def fit(job, profile):
     core = 40 * min(1.0, len(matched) / max(1.0, 0.6 * len(kws))) if kws else 20
     role = 25 if role_for(job["job_title"], profile) else 0
     lo, hi, yrs = job.get("exp_min"), job.get("exp_max"), float(profile["years"])
+    want_lo, want_hi = (profile.get("looking_for") or {}).get("experience_range") or (yrs - 1, yrs + 1)
     if lo is None:
         exp = 12
-    elif lo <= yrs + 1 and (hi is None or hi >= yrs - 1):
+    elif lo <= want_hi and (hi is None or hi >= want_lo):
         exp = 20
-    elif yrs + 1 < lo <= yrs + 2:
+    elif want_hi < lo <= want_hi + 1:
         exp = 12
     else:
         exp = 4
@@ -86,14 +87,33 @@ def in_house(job):
 
 
 def tier(job, cfg):
-    """low / medium / high / ultra. An unknown posting date caps a lead at medium, unless the recruiter
-    is in-house and was found on LinkedIn."""
-    t, f, sal, age = cfg["tiers"], job.get("fit") or 0, job.get("salary") or 0, job.get("age_days")
-    if f < t["medium"]["fit"] or (age is not None and age > t["medium"]["max_age"]):
-        return "low"
-    if age is None and job.get("recruiter_url") and in_house(job):
-        age = 0
+    """Returns (tier, reason). low / medium / high / ultra.
+
+    The posting date comes from the same job on LinkedIn (Instahyre shows none). Without it a lead stops at medium,
+    unless the recruiter works at the hiring company itself and was found on LinkedIn."""
+    t, f, sal, age = cfg["tiers"], job.get("fit") or 0, job.get("salary"), job.get("age_days")
+    if f < t["medium"]["fit"]:
+        return "low", f"fit {f} is below {t['medium']['fit']}"
+    if age is not None and age > t["medium"]["max_age"]:
+        return "low", f"posted {age} days ago, older than {t['medium']['max_age']} days"
+    if age is not None:
+        when = f"posted {age} day{'' if age == 1 else 's'} ago"
+    elif in_house(job) and job.get("recruiter_url"):
+        age, when = 0, "no posting date, but the recruiter works at the company and is on LinkedIn"
+    elif in_house(job):
+        return "medium", "no posting date; can go up once the in-house recruiter is found on LinkedIn"
+    else:
+        return "medium", "no posting date and the recruiter is not in-house; can go up if the job is found on LinkedIn"
+    if sal is None:
+        return "medium", f"{when}; salary unknown"
     for name in ("ultra", "high"):
-        if age is not None and age <= t[name]["max_age"] and f >= t[name]["fit"] and sal >= t[name]["salary"]:
-            return name
-    return "medium"
+        if age <= t[name]["max_age"] and f >= t[name]["fit"] and sal >= t[name]["salary"]:
+            return name, f"fit {f}, {sal:g}L, {when}"
+    h, misses = t["high"], []
+    if f < h["fit"]:
+        misses.append(f"fit {f} is below {h['fit']}")
+    if sal < h["salary"]:
+        misses.append(f"{sal:g}L is below {h['salary']}L")
+    if age > h["max_age"]:
+        misses.append(f"posted {age} days ago, older than {h['max_age']} days")
+    return "medium", "; ".join(misses)

@@ -7,13 +7,16 @@ description: Find, score and apply to jobs on Instahyre. Use when the user types
 1. **Scan.** `.venv/bin/python -m tool scan --limit 10`. It reads new jobs and clicks nothing. Skip it if `leads`
    already has jobs with status `found` that they have not decided on.
 
-2. **Judge.** The score is only a keyword match. Run `show JOB` for each new job and correct what is wrong:
+2. **Judge.** The score is only a keyword match. Read `looking_for` in `profile.yaml`, then run `show JOB` for each new job
+   and compare the description with what they want. Correct what is wrong:
+   - Something in `avoid`, or clearly the wrong seniority or company type: lower the fit and recommend against it.
+   - Missing or unclear `must_have`: put it under "not sure" and say what is unclear.
    - Fit clearly off after reading the description: `set JOB --fit N`, and tell them why.
    - No salary in the posting: estimate it for that company, role and experience in India with
      `set JOB --salary N`. Call it an estimate every time you mention it. If you have no basis, leave it unknown.
    - `FLAG` means it may be the wrong field. Decide from the description, not the title.
 
-3. **Show a short table**, best first: company, role, fit, salary (with "est."), why it fits, any concern. Split it into
+3. **Show a short table**, best first: company, role, tier, fit, salary (with "est."), why it fits, any concern. Split it into
    "apply", "not sure" and "wrong field".
 
 4. **Ask** which to apply to, and whether to click Not interested on the wrong-field ones. Not interested removes a job
@@ -30,5 +33,6 @@ description: Find, score and apply to jobs on Instahyre. Use when the user types
 
 6. **Next:** suggest `/outreach` for the medium, high and ultra jobs that were applied to.
 
-Tiers: **ultra** and **high** need good fit, salary and a recent posting. **Medium** is a good fit with something unknown;
-Instahyre shows no posting date, so most jobs start here. **Low** means apply only. Limits are in `config.yaml`.
+Every job line ends with "why TIER", the rule that decided it. Use it when you explain a tier; do not invent another reason.
+Most jobs start at medium because Instahyre shows no posting date. They move up in `/outreach`, when the same job is found
+on LinkedIn or the in-house recruiter is found. The full logic with examples is in the README under "How leads are ranked".

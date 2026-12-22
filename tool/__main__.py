@@ -24,7 +24,7 @@ from .store import ToolError
 
 
 def rescore(con, job, cfg):
-    job["tier"] = score.tier(job, cfg)
+    job["tier"], job["tier_reason"] = score.tier(job, cfg)
     store.save(con, job)
     return job
 
@@ -35,6 +35,7 @@ def line(j):
     s = f"{j['job_id']} | {j['tier']} | fit {j['fit']} | {j['company']} - {j['job_title']} | {sal} | {age} | {j['status']}"
     if j["outreach"]:
         s += f", {j['outreach']}"
+    s += f" | why {j['tier']}: {j['tier_reason']}"
     return s + (f" | FLAG: {j['flag']}" if j["flag"] else "")
 
 
@@ -55,7 +56,7 @@ def doctor(a, con):
             return False, str(e)
 
     example = store.load_yaml("profile.example.yaml")
-    same = [k for k in ("name", "phone", "linkedin", "roles", "experience", "education", "note_intro") if profile.get(k) == example[k]]
+    same = [k for k in ("name", "phone", "linkedin", "looking_for", "roles", "experience", "education", "note_intro") if profile.get(k) == example[k]]
     report(not same, "profile.yaml has your details", "still the example text: " + ", ".join(same))
     good, why = works(lambda: mailer.cv_path(profile))
     report(good, "CV PDF", why)

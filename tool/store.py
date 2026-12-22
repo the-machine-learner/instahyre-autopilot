@@ -16,10 +16,10 @@ COLUMNS = {
     "status": "TEXT",       # found, applied, check (no confirmation seen), dismissed, skipped
     "flag": "TEXT",         # why this job may be the wrong field
     "fit": "INTEGER", "fit_detail": "TEXT", "my_title": "TEXT", "salary": "REAL", "salary_source": "TEXT",
-    "age_days": "INTEGER", "li_job_url": "TEXT", "tier": "TEXT", "recruiter_url": "TEXT", "recruiter_email": "TEXT",
+    "age_days": "INTEGER", "li_job_url": "TEXT", "tier": "TEXT", "tier_reason": "TEXT", "recruiter_url": "TEXT", "recruiter_email": "TEXT",
     "outreach": "TEXT",     # connected, drafted, sent
 }
-CSV_COLUMNS = ["job_id", "tier", "status", "outreach", "company", "job_title", "fit", "salary", "salary_source",
+CSV_COLUMNS = ["job_id", "tier", "tier_reason", "status", "outreach", "company", "job_title", "fit", "salary", "salary_source",
                "age_days", "recruiter_name", "recruiter_company", "recruiter_url", "recruiter_email", "job_url"]
 LISTS = ("locations", "keywords")
 
@@ -51,6 +51,9 @@ def connect():
     con = sqlite3.connect(ROOT / "data" / "leads.sqlite")
     con.row_factory = sqlite3.Row
     con.execute("CREATE TABLE IF NOT EXISTS jobs (" + ", ".join(f"{k} {v}" for k, v in COLUMNS.items()) + ")")
+    have = {r[1] for r in con.execute("PRAGMA table_info(jobs)")}
+    for k in COLUMNS.keys() - have:  # database made by an older version
+        con.execute(f"ALTER TABLE jobs ADD COLUMN {k} {COLUMNS[k]}")
     con.execute("CREATE TABLE IF NOT EXISTS events (at TEXT, job_id INTEGER, kind TEXT, detail TEXT)")
     return con
 

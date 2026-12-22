@@ -8,6 +8,16 @@ note_intro: "a software engineer (5 years: React, Java)"   # used in the LinkedI
 headline: "Immediate Joiner"                 # end of the email subject
 cv_file: "cv/Your_Name.pdf"
 
+# What you want next. Claude asks you this first in /setup and judges every job against it.
+looking_for:
+  summary: "Backend or full stack role on a product team, hands-on coding"
+  seniority: "senior individual contributor, not a people manager"
+  experience_range: [4, 8]                   # years asked for in the posting; counts in the fit score
+  work_mode: "hybrid or remote"
+  company: "product companies and funded startups, no service companies"
+  must_have: ["mostly coding"]               # a job missing one of these goes to "not sure"
+  avoid: ["night shifts", "service bonds"]   # a job with one of these is not recommended
+
 skills: [python, java, react, sql, aws]      # skills you really have
 locations: [bangalore, bengaluru, pune, remote]
 domain_keywords: [scale, product, mentor]    # words in a posting that suit you
