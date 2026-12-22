@@ -6,11 +6,12 @@
     python -m tool scan [--limit 10]            read and score new jobs (clicks nothing)
     python -m tool leads [--all]                list saved jobs
     python -m tool show JOB                     one job in full
-    python -m tool set JOB [--salary N] [--fit N] [--age-days N] [--recruiter-url URL]
+    python -m tool set JOB [--salary N] [--fit N] [--age-days N] [--recruiter-url URL] [--cv NAME]
     python -m tool apply JOB [JOB ...]          click Apply for these jobs
     python -m tool dismiss JOB [JOB ...]        click Not interested for these jobs
     python -m tool recruiter JOB                find the recruiter, or open a LinkedIn search
     python -m tool note JOB [--first-name X]    open the profile and print the note, or say to connect without one
+    python -m tool cv JOB [--tweaks FILE | --approve | --reset]   which CV this job gets; build, confirm or drop a tweaked one
     python -m tool draft JOB [--email X] [--first-name X] [--save]   preview the email; --save puts it in Gmail Drafts
     python -m tool mark JOB connected|connected-no-note|messaged|sent|skipped
 """
@@ -19,6 +20,7 @@ import sys
 import time
 import webbrowser
 
+from . import cv as cvs
 from . import instahyre, linkedin, mailer, score, store
 from .browser import Browser, pause
 from .store import ToolError
@@ -59,8 +61,10 @@ def doctor(a, con):
     example = store.load_yaml("profile.example.yaml")
     same = [k for k in ("name", "phone", "linkedin", "looking_for", "roles", "experience", "education", "note_intro") if profile.get(k) == example[k]]
     report(not same, "profile.yaml has your details", "still the example text: " + ", ".join(same))
-    good, why = works(lambda: mailer.cv_path(profile))
-    report(good, "CV PDF", why)
+    good, why = works(lambda: cvs.files(profile))
+    report(good, "CV PDFs", why)
+    good, why = works(lambda: cvs.rules(cfg)["level"] == "none" or cvs.base())
+    report(good, "CV tweaks " + ("" if good else "setup") + (f"({cvs.rules(cfg)['level']})" if good else ""), why)
     good, why = works(mailer.check_login)
     report(good, "Gmail login (for drafts)", why)
     sample = dict(job_title="Senior Software Engineer", company="Example Company", recruiter_name="Priya", my_title="Engineer")
@@ -166,6 +170,11 @@ def set_(a, con):
         if not a.recruiter_url.startswith("https://www.linkedin.com/in/"):
             raise ToolError("The profile link must start with https://www.linkedin.com/in/")
         job["recruiter_url"] = a.recruiter_url.split("?")[0]
+    if a.cv:
+        names = cvs.files(store.load()[1])
+        if a.cv not in names:
+            raise ToolError(f"There is no CV called '{a.cv}'. You have: {', '.join(names)}")
+        job["cv_choice"] = a.cv
     print(line(rescore(con, job, cfg)))
 
 
@@ -264,20 +273,39 @@ def note(a, con):
               f"If LinkedIn does not allow the note, connect without it and run: mark {a.job} connected-no-note")
 
 
+def cv(a, con):
+    cfg, profile = store.load()
+    job = store.get(con, a.job)
+    if a.reset:
+        cvs.reset(a.job)
+    elif a.approve:
+        cvs.approve(a.job)
+    elif a.tweaks:
+        path, pages, changes = cvs.build(a.job, a.tweaks, cfg)
+        print(f"Built {path} ({pages} page{'' if pages == 1 else 's'}). Changes from the base CV:")
+        print("\n".join("- " + c for c in changes))
+    path, what, _ = cvs.pick(job, profile)
+    r = cvs.rules(cfg)
+    print(f"This job gets: {what}\nFile: {path}\nTweak level: {r['level']}, up to {r['max_changes']} changes")
+
+
 def draft(a, con):
     cfg, profile = store.load()
     job = store.get(con, a.job)
     to = a.email or job["recruiter_email"]
     subject, body = mailer.email(job, profile, a.first_name)
-    cv = mailer.cv_path(profile)
-    print(f"To: {to or '(not set)'}\nSubject: {subject}\nAttachment: {cv.name}\n\n{body}")
+    path, what, confirmed = cvs.pick(job, profile)
+    filename = cvs.attachment_name(profile)
+    print(f"To: {to or '(not set)'}\nSubject: {subject}\nAttachment: {filename} ({what})\n\n{body}")
     if not a.save:
         print("Preview only. Nothing was saved.")
         return
     if not to:
         raise ToolError("Add the recruiter's address with --email.")
     mailer.need_approval(profile, cfg["note_max_chars"])
-    mailer.save_draft(to, subject, body, cv)
+    if not confirmed:
+        raise ToolError(f"The tweaked CV has not been confirmed. Show it to the person, then run: cv {a.job} --approve")
+    mailer.save_draft(to, subject, body, path, filename)
     store.save(con, {"job_id": a.job, "recruiter_email": to, "outreach": "drafted"})
     store.log(con, a.job, "draft")
     print("Saved in Gmail Drafts. It has not been sent.")
@@ -312,10 +340,15 @@ def main(argv=None):
     p.add_argument("--fit", type=int)
     p.add_argument("--age-days", type=int)
     p.add_argument("--recruiter-url")
+    p.add_argument("--cv")
     add("apply", apply).add_argument("jobs", type=int, nargs="+")
     add("dismiss", dismiss).add_argument("jobs", type=int, nargs="+")
     add("recruiter", recruiter, True)
     add("note", note, True).add_argument("--first-name")
+    p = add("cv", cv, True).add_mutually_exclusive_group()
+    p.add_argument("--tweaks")
+    p.add_argument("--approve", action="store_true")
+    p.add_argument("--reset", action="store_true")
     p = add("draft", draft, True)
     p.add_argument("--email")
     p.add_argument("--first-name")

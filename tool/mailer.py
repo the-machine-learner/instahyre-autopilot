@@ -105,25 +105,18 @@ def need_approval(profile, limit):
                         "Run preview, show it to the person, and run preview --approve after they say yes.")
 
 
-def cv_path(profile):
-    p = ROOT / str(profile.get("cv_file") or "")
-    if not p.is_file() or p.suffix.lower() != ".pdf":
-        raise ToolError(f"CV not found: {profile.get('cv_file')}. Put your PDF in the cv folder and set cv_file in profile.yaml.")
-    return p
-
-
-def message(sender, to, subject, body, cv):
+def message(sender, to, subject, body, cv, filename=None):
     if not re.fullmatch(r"[^@\s,<>]+@[^@\s,<>]+\.[^@\s,<>]+", to):
         raise ToolError(f"This does not look like one email address: {to}")
     msg = EmailMessage()
     msg["From"], msg["To"], msg["Subject"] = sender, to, subject
     msg.set_content(body)
-    msg.add_attachment(cv.read_bytes(), maintype="application", subtype="pdf", filename=cv.name)
+    msg.add_attachment(cv.read_bytes(), maintype="application", subtype="pdf", filename=filename or cv.name)
     return msg
 
 
-def save_draft(to, subject, body, cv):
-    msg = message(creds()[0], to, subject, body, cv)
+def save_draft(to, subject, body, cv, filename):
+    msg = message(creds()[0], to, subject, body, cv, filename)
     with imaplib.IMAP4_SSL("imap.gmail.com", timeout=30) as m:
         login(m)
         # The drafts folder has a different name in other Gmail languages, so find it by its flag.

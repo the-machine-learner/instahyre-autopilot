@@ -62,12 +62,38 @@ If you use git, clone it instead.
 
 Setup takes about 20 minutes. Claude helps you with:
 
-1. Your CV, saved as a PDF in the `cv` folder
+1. Your CV as a PDF in the `cv` folder: one, or several for different roles
 2. What you are looking for: roles, experience, cities, salary and deal-breakers
 3. Your LinkedIn note and email, which **you read and confirm** (see below)
 4. A Gmail **app password**, a 16-letter code that lets the tool save drafts. You type it into a file yourself. **Never
    paste a password into the chat.**
 5. Logging in to Instahyre once, in the tool's own Chrome window
+
+### Your CV: one, several, or adjusted per job
+
+Setup asks which you want. **If you just add one PDF, everything works with no further settings.**
+
+| Choice | What you do | What recruiters get |
+|---|---|---|
+| **One CV (default)** | Put one PDF in the `cv` folder | That PDF, unchanged, for every job |
+| **Several CVs** | Add one per role, such as `ai.pdf`, `backend.pdf`, `frontend.pdf` | The one that matches the job title, or your default |
+| **Tweaks per job** | Pick how much Claude may change, and confirm each result | A copy adjusted for that job |
+
+You can combine them, and change your mind any time: tell Claude "use my backend CV for this one" or "stop changing my CV".
+
+**You set the limit on tweaks** in `config.yaml`:
+
+| Level | Claude may change |
+|---|---|
+| `none` (default) | Nothing |
+| `light` | Your title, the order of your skills, and add skills from a list you wrote |
+| `full` | All of that, plus the summary, and moving or hiding bullet points |
+
+- At most 4 changes and 2 added skills per CV, unless you change those numbers.
+- Claude can add only skills you listed as true. It can't add jobs, bullet points or new skills of its own.
+- You see every change and the finished PDF, and it's attached only after you say yes.
+- A tweaked CV uses a plain, clean layout, not the design of your original PDF.
+- This is the CV attached to your **emails**. On Instahyre, recruiters see the CV on your Instahyre profile.
 
 ### You confirm every word
 
@@ -150,8 +176,9 @@ Claude continues with this for High and Ultra jobs, or any job you choose.
 
 1. On the recruiter's LinkedIn profile, open the Apollo extension and click the button that shows their email.
 2. Paste the email into the chat.
-3. Claude shows you the full email. When you approve it, it's saved in Gmail Drafts with your CV attached.
-4. Open Gmail Drafts, read it once more, and press **Send**.
+3. Claude picks the CV for this job, or shows you an adjusted copy to confirm if you turned tweaks on.
+4. Claude shows you the full email. When you approve it, it's saved in Gmail Drafts with your CV attached.
+5. Open Gmail Drafts, read it once more, and press **Send**.
 
 No email found? The LinkedIn request is enough. Claude never guesses an address.
 

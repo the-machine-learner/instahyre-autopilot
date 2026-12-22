@@ -1,0 +1,23 @@
+# Editable copy of your CV, needed only if you turn on CV tweaks. Claude writes it to cv/base.yaml from your PDF.
+name: Your Name
+title: Software Engineer
+contact: ["+91-00000-00000", "you@example.com", "linkedin.com/in/your-profile"]
+summary: "Software engineer with 5 years of experience building web products."
+skills:
+  Backend: [Python, Java, SQL]
+  Frontend: [React, TypeScript]
+# Skills you really have but left off the CV, and the group each belongs to. Nothing else can ever be added.
+extra_skills: {Redis: Backend, Jest: Frontend}
+sections:
+  - heading: Experience
+    entries:
+      - title: "Company A, Software Engineer"
+        dates: "2021-2026"
+        bullets:
+          - "Built the payments service in Java"
+          - "Built the customer dashboard in React"
+          - "Mentored two engineers"
+  - heading: Education
+    entries:
+      - title: "B.Tech in Your Subject, Your University"
+        dates: "2021"

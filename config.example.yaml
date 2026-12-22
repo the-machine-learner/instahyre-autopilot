@@ -15,3 +15,13 @@ tiers:
   medium: {fit: 60, max_age: 21}
   high:   {fit: 70, salary: 23, max_age: 14}
   ultra:  {fit: 80, salary: 25, max_age: 7}
+
+# Changing the CV for each job. The default is none: your PDF is attached exactly as it is.
+#   none   no changes
+#   light  title, order of skills, and added skills from your own extra_skills list
+#   full   light, plus the summary, and moving or hiding bullet points
+# You confirm every changed CV before it is attached.
+cv_tweaks:
+  level: none
+  max_changes: 4           # most changes in one CV
+  max_added_skills: 2

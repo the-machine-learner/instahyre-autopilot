@@ -43,13 +43,22 @@ prints the text to send as a normal LinkedIn message, which needs no note. Then 
    3. Paste the email here.
    No email found: stay with the LinkedIn note. Do not guess addresses.
 
-4. **Draft.** `draft JOB --email X` previews it. Read it as the recruiter would: right name, right role, nothing untrue, same
+4. **CV.** `cv JOB` shows which CV this job gets. If another of their CVs fits better, suggest it: `set JOB --cv NAME`.
+   Only if `cv_tweaks` is not `none`, and a change would really help for this job:
+   1. Write the tweaks to `data/tweaks.yaml`, copying skills and bullets exactly from `cv/base.yaml`. Keys: `title`,
+      `skills_first`, `add_skills`, and at level `full` also `summary`, `bullets_first`, `hide_bullets`. Use the job's
+      "my_title" as the title, so CV and email match. A new summary may only restate facts already on the CV.
+   2. `cv JOB --tweaks data/tweaks.yaml` builds it and lists the changes. Read the PDF: check the layout and page count.
+   3. Show them every change and `open` the PDF. After a clear yes: `cv JOB --approve`. If they say no: `cv JOB --reset`.
+   If the tool refuses a tweak, it is outside their limit. Do not raise the limit yourself; ask.
+
+5. **Draft.** `draft JOB --email X` previews it. Read it as the recruiter would: right name, right role, nothing untrue, same
    title in the subject and body. Show it to them and fix the profile or template if something is off.
    Ask "Shall I save this draft?" and wait for a yes for this email; then add `--save`. It goes to Gmail Drafts with the CV attached.
    Without Gmail set up, give them the text to copy, and remind them to attach the CV.
 
-5. **Send.** They open Gmail Drafts, read it once more and press Send. Then: `mark JOB sent`.
+6. **Send.** They open Gmail Drafts, read it once more and press Send. Then: `mark JOB sent`.
 
-6. **Ultra leads:** suggest also calling, if the recruiter shares a phone number on their profile.
+7. **Ultra leads:** suggest also calling, if the recruiter shares a phone number on their profile.
 
 Finish with who was contacted, what is waiting on them, and that the list is in `data/leads.csv`.

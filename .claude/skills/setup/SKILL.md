@@ -10,7 +10,18 @@ with `.venv/bin/python -m tool doctor` and fix only the MISSING lines.
 1. **Install.** Check Google Chrome is installed (`ls "/Applications/Google Chrome.app"` on a Mac). Run `./setup.sh`.
    It installs into this folder only and never overwrites their files.
 
-2. **CV.** Ask them to put their CV as a PDF in the `cv` folder (`open cv` shows it). Read the PDF.
+2. **CV.** Ask them to put their CV as a PDF in the `cv` folder (`open cv` shows it). Read it, and set it as `default` under
+   `cvs` in `profile.yaml`. Then ask one question: **"Is this one CV fine for every job, or do you want different versions?"**
+   - **One CV for everything (default):** nothing more to do. Leave `cv_tweaks: level: none` and move on.
+   - **Several CVs:** they add a PDF per role, such as `ai.pdf`, `backend.pdf`, `frontend.pdf`. List each under `cvs`, and set
+     `cv: backend` on the matching entry in `roles` when you write those. Roles without one use the default.
+   - **Tweaks per job:** you adjust a copy for each job, within their limit, and they confirm each one. Ask how much:
+     - `light`: title, order of skills, added skills from their own list
+     - `full`: also the summary, and moving or hiding bullet points
+     Set `level`, `max_changes` (default 4) and `max_added_skills` (default 2) in `config.yaml`. Copy the CV word for word
+     into `cv/base.yaml`, following `templates/cv_base.example.yaml`. Ask which true skills are missing from the CV, for
+     `extra_skills`; leave it empty if none. Tell them a tweaked CV uses this tool's plain layout, not their PDF's design.
+   They can use both, and can change this at any time.
 
 3. **What they are looking for.** Ask before writing the profile; the CV shows the past, not what they want next. Ask in
    two or three short messages, offering a guess from the CV each time:

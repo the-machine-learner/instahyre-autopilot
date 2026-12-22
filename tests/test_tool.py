@@ -12,7 +12,7 @@ from unittest import mock
 import yaml
 
 from tool import __main__ as cli
-from tool import browser, instahyre, mailer, score, store
+from tool import browser, cv, instahyre, mailer, score, store
 
 REPO = Path(__file__).resolve().parent.parent
 JOBS = {
@@ -58,7 +58,8 @@ class FlowTest(unittest.TestCase):
             return b
 
         for p in (mock.patch.object(store, "ROOT", self.dir), mock.patch.object(browser, "ROOT", self.dir),
-                  mock.patch.object(mailer, "ROOT", self.dir), mock.patch.object(browser, "PROFILE", self.dir / "chrome"),
+                  mock.patch.object(mailer, "ROOT", self.dir), mock.patch.object(cv, "ROOT", self.dir),
+                  mock.patch.object(browser, "PROFILE", self.dir / "chrome"),
                   mock.patch.object(browser, "HEADLESS", True), mock.patch.object(instahyre, "WAIT", 200),
                   mock.patch.object(instahyre, "pause", lambda *a: None), mock.patch.object(cli, "pause", lambda *a: None),
                   mock.patch.object(browser.Browser, "__enter__", enter), mock.patch.object(cli.webbrowser, "open")):
@@ -163,6 +164,46 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(self.job(11)["outreach"], "sent")
         self.assertIn("Acme", (self.dir / "data" / "leads.csv").read_text())
 
+    def test_cv_choice_and_tweaks(self):
+        self.run_cli("scan")
+        self.run_cli("preview", "--approve")
+        self.run_cli("set", 11, "--recruiter-url", "https://www.linkedin.com/in/asha/")
+        save = ("draft", 11, "--email", "a@acme.com", "--save")
+        with mock.patch.object(mailer, "save_draft") as sd:
+            self.run_cli(*save)  # defaults: the uploaded PDF, untouched, with a tidy file name
+            self.assertEqual(sd.call_args[0][3:], (self.dir / "cv" / "Your_Name.pdf", "Your_Name.pdf"))
+            # several CVs: the role picks one, and a choice for one job wins
+            for n in ("backend", "ai"):
+                (self.dir / "cv" / f"{n}.pdf").write_bytes(b"%PDF " + n.encode())
+            p = yaml.safe_load((self.dir / "profile.yaml").read_text())
+            p["cvs"].update(backend="cv/backend.pdf", ai="cv/ai.pdf")
+            next(r for r in p["roles"] if r["title"] == "Backend Engineer")["cv"] = "backend"
+            (self.dir / "profile.yaml").write_text(yaml.safe_dump(p, sort_keys=False))
+            self.assertIn("your 'backend' CV", self.run_cli("cv", 11)[1])
+            self.assertIn("your 'default' CV", self.run_cli("cv", 13)[1])
+            self.assertEqual(self.run_cli("set", 11, "--cv", "nope")[0], 2)
+            self.run_cli("set", 11, "--cv", "ai")
+            self.run_cli(*save)
+            self.assertEqual(sd.call_args[0][3].name, "ai.pdf")
+            # tweaks: off by default, then built, refused until confirmed, and removable
+            tw = self.dir / "t.yaml"
+            tw.write_text(yaml.safe_dump({"title": "Senior Backend Engineer", "add_skills": ["Redis"]}))
+            self.assertIn("tweaks are off", self.run_cli("cv", 11, "--tweaks", tw)[1])
+            c = (self.dir / "config.yaml").read_text()
+            (self.dir / "config.yaml").write_text(c.replace("level: none", "level: light"))
+            shutil.copy(REPO / "templates" / "cv_base.example.yaml", self.dir / "cv" / "base.yaml")
+            code, out = self.run_cli("cv", 11, "--tweaks", tw)
+            self.assertEqual(code, 0, out)
+            self.assertIn("(1 page)", out)
+            self.assertIn("skill added: Redis", out)
+            sd.reset_mock()
+            self.assertIn("not been confirmed", self.run_cli(*save)[1])
+            sd.assert_not_called()
+            self.run_cli("cv", 11, "--approve")
+            self.run_cli(*save)
+            self.assertEqual(sd.call_args[0][3:], (self.dir / "data" / "cv" / "11" / "cv.pdf", "Your_Name.pdf"))
+            self.assertIn("your 'ai' CV", self.run_cli("cv", 11, "--reset")[1])
+
     def test_limits_and_login(self):
         self.run_cli("scan")
         cfg = yaml.safe_load((self.dir / "config.yaml").read_text())
@@ -204,6 +245,21 @@ class RulesTest(unittest.TestCase):
         for lo, hi, pts in [(7, 10, 20), (9, 12, 12), (12, 15, 4), (0, 2, 4)]:
             job = dict(job_title="x", keywords=[], description="", locations=[], exp_min=lo, exp_max=hi)
             self.assertIn(f"experience {pts}/20", score.fit(job, profile)[1])
+
+    def test_cv_tweak_limits(self):
+        base = yaml.safe_load((REPO / "templates" / "cv_base.example.yaml").read_text())
+        cfg = lambda level, n=4: {"cv_tweaks": {"level": level, "max_changes": n, "max_added_skills": 1}}  # noqa: E731
+        new, changes = cv.tweak(base, {"skills_first": ["SQL"], "hide_bullets": ["Mentored two engineers"],
+                                       "bullets_first": ["Built the customer dashboard in React"]}, cfg("full"))
+        self.assertEqual((new["skills"]["Backend"][0], len(cv.bullets(new)), len(changes)), ("SQL", 2, 3))
+        self.assertTrue(cv.bullets(new)[0].startswith("Built the customer"))
+        self.assertEqual(len(cv.bullets(base)), 3)  # the base CV is never changed
+        for tweaks, c in [({"add_skills": ["Rust"]}, cfg("full")), ({"add_skills": ["Redis", "Jest"]}, cfg("full")),
+                          ({"summary": "x"}, cfg("light")), ({"hide_bullets": ["Invented"]}, cfg("full")),
+                          ({"title": "A", "summary": "B"}, cfg("full", 1)), ({"new_job": "x"}, cfg("full")),
+                          ({"title": "A"}, {}), ({}, cfg("full"))]:
+            with self.assertRaises(store.ToolError, msg=str(tweaks)):
+                cv.tweak(base, tweaks, c)
 
     def test_salary(self):
         for text, want in [("20-30 LPA", 25), ("CTC 18 lakhs", 18), ("used by 40 million people", None), ("5-8 years", None)]:

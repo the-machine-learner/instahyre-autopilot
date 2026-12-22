@@ -6,7 +6,13 @@ years: 5
 availability: "I can join immediately"       # or "My notice period is 30 days"
 note_intro: "a software engineer (5 years: React, Java)"   # used in the LinkedIn note
 headline: "Immediate Joiner"                 # end of the email subject
-cv_file: "cv/Your_Name.pdf"
+
+# Your CVs. "default" is enough. Add more only if you keep different versions, then name one in a role below (cv: backend).
+cvs:
+  default: "cv/Your_Name.pdf"
+  # backend: "cv/backend.pdf"
+  # frontend: "cv/frontend.pdf"
+  # ai: "cv/ai.pdf"
 
 # What you want next. Claude asks you this first in /setup and judges every job against it.
 looking_for:
@@ -25,6 +31,7 @@ domain_keywords: [scale, product, mentor]    # words in a posting that suit you
 # Roles you want. The first pattern that matches the job title wins.
 # title: how you describe yourself (add_senior puts "Senior" in front for senior postings).
 # highlight: one extra line shown for that kind of role.
+# cv: optional, which of your CVs to attach for this role. Without it, the default CV is used.
 add_senior: true
 roles:
   - {match: 'full[\s-]?stack', title: Full Stack Engineer, highlight: "One true result for full stack jobs"}
