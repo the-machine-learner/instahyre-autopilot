@@ -36,8 +36,16 @@ with `.venv/bin/python -m tool doctor` and fix only the MISSING lines.
    - **true:** the tool searches LinkedIn by itself. Faster, but LinkedIn does not allow automated tools and may
      restrict the account. Set it only if they accept that.
 
-6. **Templates.** Show `templates/email.txt` and `templates/linkedin_note.txt`; adjust the wording if they want.
-   Keep the `{placeholders}`. The subject must say plainly that this is a job application.
+6. **Note and email: they must confirm these.** Real recruiters will read them.
+   1. Write the wording from their CV: `note_intro`, `headline`, `experience`, the role `highlight` lines, and
+      `templates/email.txt` and `templates/linkedin_note.txt` if the standard wording does not suit them. Keep the
+      `{placeholders}`. The subject must say plainly that this is a job application.
+   2. Run `preview` and show them the full note and every email in the chat, not a summary.
+   3. Ask them to check three things: is every fact true, does it sound like them, is anything missing or too much? Point out
+      each line you wrote yourself rather than copied from the CV.
+   4. Change what they ask for and show it again, until they clearly say yes.
+   5. Only then run `preview --approve`. Never approve for them, and do not take silence or "continue" about something else
+      as a yes. The tool refuses to use the note or save a draft until this is done, and asks again if the wording changes.
 
 7. **Gmail.** For saving drafts. They do this part themselves:
    1. Turn on 2-Step Verification at https://myaccount.google.com/security

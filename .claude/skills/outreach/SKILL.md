@@ -33,6 +33,9 @@ prints the text to send as a normal LinkedIn message, which needs no note. Then 
    - Few notes left: use them on ultra and high leads first.
    - No Connect button at all: they may be connected already, or the profile only allows Follow. Move on to the email.
 
+   Show the finished note first and ask if it is fine for this recruiter. If they want different words just this once, give
+   them the edited text; if they want it for everyone, change the template and confirm it again (setup, step 6).
+
 3. **Find the email** (high and ultra leads, or any they choose). They do this in their own browser:
    1. Install the Apollo.io Chrome extension once, from https://www.apollo.io, and sign in.
    2. On the recruiter's LinkedIn profile, open Apollo and click the button to show the email.
@@ -42,7 +45,7 @@ prints the text to send as a normal LinkedIn message, which needs no note. Then 
 
 4. **Draft.** `draft JOB --email X` previews it. Read it as the recruiter would: right name, right role, nothing untrue, same
    title in the subject and body. Show it to them and fix the profile or template if something is off.
-   After they approve: add `--save`. It goes to Gmail Drafts with the CV attached.
+   Ask "Shall I save this draft?" and wait for a yes for this email; then add `--save`. It goes to Gmail Drafts with the CV attached.
    Without Gmail set up, give them the text to copy, and remind them to attach the CV.
 
 5. **Send.** They open Gmail Drafts, read it once more and press Send. Then: `mark JOB sent`.

@@ -118,6 +118,22 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(self.run_cli("set", 11, "--recruiter-url", "https://evil.example/in/x")[0], 2)
         self.run_cli("set", 11, "--recruiter-url", "https://www.linkedin.com/in/asha/?x=1")
         self.assertEqual(self.job(11)["tier"], "ultra")  # in-house recruiter found
+        # Nothing is used before the person confirms the wording, or after it changes.
+        with mock.patch.object(mailer, "save_draft") as sd:
+            for args in (("note", 11), ("draft", 11, "--email", "a@acme.com", "--save")):
+                code, out = self.run_cli(*args)
+                self.assertEqual(code, 2)
+                self.assertIn("not been confirmed", out)
+            sd.assert_not_called()
+        out = self.run_cli("preview")[1]
+        for text in ("LinkedIn note", "Email for Backend Engineer jobs", "One true result for backend jobs", "NOT confirmed"):
+            self.assertIn(text, out)
+        self.run_cli("preview", "--approve")
+        self.assertIn("Status: confirmed", self.run_cli("preview")[1])
+        profile = (self.dir / "profile.yaml").read_text()
+        (self.dir / "profile.yaml").write_text(profile.replace("The difference it made", "Something new"))
+        self.assertEqual(self.run_cli("note", 11)[0], 2)
+        (self.dir / "profile.yaml").write_text(profile)
         self.assertIn("Hi Asha, I applied for the Senior Backend Engineer role", self.run_cli("note", 11)[1])
 
         # A note problem never blocks the request; the text is offered again as a message later.

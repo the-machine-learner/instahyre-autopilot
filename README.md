@@ -64,9 +64,39 @@ Setup takes about 20 minutes. Claude helps you with:
 
 1. Your CV, saved as a PDF in the `cv` folder
 2. What you are looking for: roles, experience, cities, salary and deal-breakers
-3. A Gmail **app password**, a 16-letter code that lets the tool save drafts. You type it into a file yourself. **Never
+3. Your LinkedIn note and email, which **you read and confirm** (see below)
+4. A Gmail **app password**, a 16-letter code that lets the tool save drafts. You type it into a file yourself. **Never
    paste a password into the chat.**
-4. Logging in to Instahyre once, in the tool's own Chrome window
+5. Logging in to Instahyre once, in the tool's own Chrome window
+
+### You confirm every word
+
+Claude writes your note and email from your CV. Recruiters will read them, so nothing is used until you say yes.
+
+1. **In setup:** Claude shows the full LinkedIn note and one full email for each kind of role you want. Check that every fact is
+   true, that it sounds like you, and that nothing important is missing.
+2. **Ask for changes in plain words,** such as "make it shorter" or "don't mention my notice period". Claude shows it again.
+3. **Say yes.** The tool locks that wording. If it changes later, you are asked to confirm again.
+4. **For each recruiter:** you see the finished note or email, with their name and the job filled in, before it is used.
+
+An email looks like this. The parts in capitals come from your CV and answers:
+
+> **Subject:** Application for Backend Engineer at Acme | Backend Engineer | IMMEDIATE JOINER
+>
+> Hi Asha,
+>
+> I'm applying for the Backend Engineer role at Acme. I'm a Backend Engineer with 5+ years of experience. I CAN JOIN
+> IMMEDIATELY.
+>
+> YOUR WORK, GROUPED BY COMPANY, IN TWO OR THREE POINTS EACH
+>
+> Education: YOUR DEGREE AND UNIVERSITY\
+> Skills: YOUR SKILLS
+>
+> My CV is attached. I'd be glad to talk whenever suits you.
+>
+> Best,\
+> YOUR NAME, PHONE AND LINKEDIN
 
 <!-- PHOTO 3: docs/images/03-setup.png -->
 <!-- PHOTO 4: docs/images/04-gmail-app-password.png -->

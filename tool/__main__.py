@@ -2,6 +2,7 @@
 
     python -m tool doctor                       what is set up and what is missing
     python -m tool login                        log in once in the tool's Chrome
+    python -m tool preview [--approve]          show the note and emails; --approve after the person says yes
     python -m tool scan [--limit 10]            read and score new jobs (clicks nothing)
     python -m tool leads [--all]                list saved jobs
     python -m tool show JOB                     one job in full
@@ -65,6 +66,8 @@ def doctor(a, con):
     sample = dict(job_title="Senior Software Engineer", company="Example Company", recruiter_name="Priya", my_title="Engineer")
     good, why = works(lambda: (mailer.note(sample, profile, cfg["note_max_chars"]), mailer.email(sample, profile)))
     report(good, "Email and note templates", why)
+    good, why = works(lambda: mailer.need_approval(profile, cfg["note_max_chars"]))
+    report(good, "You confirmed the note and email wording", why)
     try:
         with Browser() as b:
             b.page.goto(instahyre.list_url(cfg), wait_until="domcontentloaded")
@@ -76,6 +79,17 @@ def doctor(a, con):
         report(False, "Google Chrome window", f"install Chrome, or close the tool's open Chrome window ({str(e).splitlines()[0][:150]})")
     print("Everything is ready." if ok else "Fix the MISSING lines, then run doctor again.")
     return 0 if ok else 1
+
+
+def preview(a, con):
+    cfg, profile = store.load()
+    if a.approve:
+        mailer.approve(profile, cfg["note_max_chars"])
+        print("Wording confirmed. Any later change to it needs a new confirmation.")
+        return
+    for title, text in mailer.samples(profile, cfg["note_max_chars"]):
+        print(f"===== {title} =====\n{text}\n")
+    print("Status:", "confirmed" if mailer.approved(profile, cfg["note_max_chars"]) else "NOT confirmed yet")
 
 
 def login(a, con):
@@ -225,6 +239,13 @@ def note(a, con):
         raise ToolError(f"No recruiter profile yet. Run: recruiter {a.job}")
     waiting = job["outreach"] == "connected-no-note"  # already invited: the text now goes in a message, which has no such limit
     text = why = None
+    if waiting or cfg.get("use_notes", True):
+        try:
+            mailer.fingerprint(profile, cfg["note_max_chars"])
+        except ToolError:
+            pass  # a broken or too long note is handled below: connect without it
+        else:
+            mailer.need_approval(profile, cfg["note_max_chars"])
     if not waiting and not cfg.get("use_notes", True):
         why = "notes are turned off in config.yaml"
     else:
@@ -244,7 +265,7 @@ def note(a, con):
 
 
 def draft(a, con):
-    _, profile = store.load()
+    cfg, profile = store.load()
     job = store.get(con, a.job)
     to = a.email or job["recruiter_email"]
     subject, body = mailer.email(job, profile, a.first_name)
@@ -255,6 +276,7 @@ def draft(a, con):
         return
     if not to:
         raise ToolError("Add the recruiter's address with --email.")
+    mailer.need_approval(profile, cfg["note_max_chars"])
     mailer.save_draft(to, subject, body, cv)
     store.save(con, {"job_id": a.job, "recruiter_email": to, "outreach": "drafted"})
     store.log(con, a.job, "draft")
@@ -281,6 +303,7 @@ def main(argv=None):
 
     add("doctor", doctor)
     add("login", login)
+    add("preview", preview).add_argument("--approve", action="store_true")
     add("scan", scan).add_argument("--limit", type=int, default=10)
     add("leads", leads).add_argument("--all", action="store_true")
     add("show", show, True)

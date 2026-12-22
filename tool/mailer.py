@@ -1,4 +1,5 @@
 """Fills the templates and saves Gmail drafts. There is no code here that sends email."""
+import hashlib
 import imaplib
 import re
 import time
@@ -43,17 +44,20 @@ def fill(name, values):
         raise ToolError(f"templates/{name} has an unknown or broken {{placeholder}}: {e}")
 
 
-def values(job, profile, first_name=None):
-    role = score.role_for(job["job_title"], profile) or {}
+def experience(profile, role):
     blocks = [[e["heading"]] + ["- " + b for b in e.get("bullets") or []] for e in profile.get("experience") or []]
-    if blocks and role.get("highlight"):
+    if blocks and (role or {}).get("highlight"):
         blocks[0].append("- " + role["highlight"])
+    return "\n\n".join("\n".join(b) for b in blocks)
+
+
+def values(job, profile, first_name=None):
     first = first_name or (job.get("recruiter_name") or "").split(" ")[0].title() or "there"
     keys = ("name", "phone", "linkedin", "years", "availability", "headline", "education", "note_intro")
     return dict({k: profile.get(k, "") for k in keys}, first_name=first, job_title=job["job_title"],
                 company=job["company"], my_title=job["my_title"],
                 skills=", ".join(profile["skills_line"]),
-                experience="\n\n".join("\n".join(b) for b in blocks))
+                experience=experience(profile, score.role_for(job["job_title"], profile)))
 
 
 def note(job, profile, limit, first_name=None):
@@ -67,6 +71,38 @@ def note(job, profile, limit, first_name=None):
 def email(job, profile, first_name=None):
     subject, _, body = fill("email.txt", values(job, profile, first_name)).partition("\n")
     return subject.replace("Subject:", "", 1).strip(), body.strip() + "\n"
+
+
+def samples(profile, limit):
+    """The note and one email per role, filled in for a made-up job. This is what the person approves."""
+    out = []
+    for i, role in enumerate(profile.get("roles") or []):
+        job = dict(job_title=role["title"], company="Example Company", recruiter_name="Priya Sharma", my_title=role["title"])
+        vals = dict(values(job, profile), experience=experience(profile, role))
+        subject, _, body = fill("email.txt", vals).partition("\n")
+        if i == 0:
+            out.append(("LinkedIn note", note(job, profile, limit)))
+        out.append((f"Email for {role['title']} jobs", f"{subject}\n\n{body.strip()}"))
+    return out
+
+
+def fingerprint(profile, limit):
+    return hashlib.sha256(repr(samples(profile, limit)).encode()).hexdigest()
+
+
+def approved(profile, limit):
+    p = ROOT / "data" / "approved_wording.txt"
+    return p.exists() and p.read_text().strip() == fingerprint(profile, limit)
+
+
+def approve(profile, limit):
+    (ROOT / "data" / "approved_wording.txt").write_text(fingerprint(profile, limit))
+
+
+def need_approval(profile, limit):
+    if not approved(profile, limit):
+        raise ToolError("The note and email wording is new or has changed, and has not been confirmed yet. "
+                        "Run preview, show it to the person, and run preview --approve after they say yes.")
 
 
 def cv_path(profile):
