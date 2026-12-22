@@ -1,0 +1,56 @@
+<!doctype html><meta charset="utf-8"><title>Instahyre Autopilot workflow</title>
+<!-- Source of docs/images/workflow.png (1080 x 1350). All names and jobs are made up. -->
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:1080px;height:1350px;position:relative;overflow:hidden;font:500 27px/1.3 "Avenir Next",Figtree,Arial,sans-serif;color:#0d1330;
+ background:linear-gradient(90deg,#1746ff 50%,#ffc31f 50%)}
+header{position:absolute;inset:0 0 auto;height:264px;background:#fff;padding:36px 56px 0}
+h1{font-size:98px;font-weight:800;line-height:1;letter-spacing:-3.5px;white-space:nowrap}
+header p{font-size:33px;line-height:1.25;margin-top:16px;max-width:960px}
+.lane{position:absolute;top:284px;font-size:34px;font-weight:800;width:428px}
+.lane.c{left:56px;color:#fff}.lane.y{left:596px}
+svg{position:absolute;inset:0}
+.s{position:absolute;width:428px}
+.c{left:56px}.y{left:596px}
+.card{background:#fff;border-radius:22px;padding:22px 24px;box-shadow:0 10px 0 #0c2ba8}
+.card b,.do b{font-weight:800;font-size:30px;line-height:1.15;display:block}
+.card .m{font-size:24px;color:#49506e;margin-top:6px}
+.say{background:#0d1330;color:#fff;border-radius:26px 26px 6px 26px;padding:20px 26px;font-size:30px;font-weight:600;line-height:1.25}
+.do{margin-bottom:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.chips i{font-style:normal;font-size:24px;font-weight:600;background:#e3e9ff;border-radius:9px;padding:4px 13px}
+.job{display:flex;gap:18px;align-items:center;margin-top:12px}
+.fit{flex:none;width:92px;height:92px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#e8173f 92%,#e4e6ef 0)}
+.fit span{width:70px;height:70px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:33px;font-weight:800}
+.tag{display:inline-block;background:#e8173f;color:#fff;font-size:24px;font-weight:700;border-radius:8px;padding:1px 12px;margin-top:5px}
+.btn{display:inline-block;background:#0d1330;color:#fff;border-radius:40px;font-weight:700;font-size:29px;padding:11px 30px;margin:0 8px 8px 0}
+.btn.o{background:none;color:#0d1330;box-shadow:inset 0 0 0 4px #0d1330}
+footer{position:absolute;inset:auto 0 0;height:92px;background:#0d1330;color:#fff;padding:0 56px;display:flex;align-items:center;justify-content:space-between;font-size:26px;font-weight:600}
+footer span:last-child{opacity:.8;font-size:22px}
+</style>
+<header><h1>Instahyre Autopilot</h1><p>From a new job on Instahyre to an email in the recruiter's inbox. Claude does the work. You make every call.</p></header>
+<svg width="1080" height="1350" fill="none" stroke-linejoin="round" stroke-linecap="round"><path id="t" stroke="#0d1330" stroke-width="16"/></svg>
+<div class="lane c">Claude</div><div class="lane y">You</div>
+
+<div class="s c card"><b>Reads your CV</b><div class="m">and fills in the setup for you</div><div class="chips"><i>Backend</i><i>5 years</i><i>Pune</i></div></div>
+<div class="s y"><div class="do"><b>Correct it in plain words</b></div><div class="say">Add Bangalore,<br>no lead roles</div></div>
+
+<div class="s c card"><b>Scores every new job</b><div class="job"><div class="fit"><span>92</span></div><div><div style="font-weight:700;line-height:1.15">Senior Backend Engineer</div><span class="tag">Ultra lead</span></div></div></div>
+<div class="s y"><div class="do"><b>Pick the ones you want</b></div><div class="say">Apply to 1 and 3</div></div>
+
+<div class="s c card"><b>Applies on Instahyre</b><div class="m">then writes the recruiter a note</div><div style="margin-top:12px;font-size:25px;background:#e3e9ff;border-radius:12px;padding:12px 16px">Hi Asha, I applied for the Backend Engineer role&hellip;</div></div>
+<div class="s y"><div class="do"><b>Connect on LinkedIn</b><span>and find the email with Apollo</span></div><span class="btn">Connect</span><span class="btn o">Add a note</span></div>
+
+<div class="s c card"><b>Drafts the email</b><div class="m">in Gmail, with the CV that fits</div><div class="chips"><i>backend.pdf</i></div></div>
+<div class="s y"><div class="do"><b>Read it, then press Send</b></div><span class="btn" style="background:#fff;color:#0d1330">Send</span></div>
+
+<footer><span>github.com/the-machine-learner/instahyre-autopilot</span><span>Unofficial project</span></footer>
+<script>
+// One line runs from each Claude card to your reply and back to the next card.
+const el=[...document.querySelectorAll('.s')],left=el.filter((e,i)=>i%2===0),T=340,B=1228;
+const gap=(B-T-left.reduce((h,e)=>h+e.offsetHeight,0))/3;let y=T;
+left.forEach((e,i)=>{e.style.top=y+'px';const n=el[i*2+1];n.style.top=Math.min(y+64,B-n.offsetHeight)+'px';y+=e.offsetHeight+gap});
+const r=el.map(e=>e.getBoundingClientRect());let d='';
+for(let i=0;i<r.length;i+=2){const a=r[i],b=r[i+1],y1=a.top+42,y2=b.top+20,x=540;
+ d+=`M${a.right-10} ${y1}H${x-(y2-y1)/2-6}L${x+(y2-y1)/2-6} ${y2}H${b.left-20}`;}
+t.setAttribute('d',d);
+</script>

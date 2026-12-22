@@ -4,6 +4,7 @@
     python -m tool login                        log in once in the tool's Chrome
     python -m tool preview [--approve]          show the note and emails; --approve after the person says yes
     python -m tool scan [--limit 10]            read and score new jobs (clicks nothing)
+    python -m tool schedule [--at HH:MM [--limit 10] | --off]   scan every day (Mac); reads only, never applies
     python -m tool leads [--all]                list saved jobs
     python -m tool show JOB                     one job in full
     python -m tool set JOB [--salary N] [--fit N] [--age-days N] [--recruiter-url URL] [--cv NAME]
@@ -21,7 +22,7 @@ import time
 import webbrowser
 
 from . import cv as cvs
-from . import instahyre, linkedin, mailer, score, store
+from . import instahyre, linkedin, mailer, schedule, score, store
 from .browser import Browser, pause
 from .store import ToolError
 
@@ -122,6 +123,9 @@ def login(a, con):
 
 def scan(a, con):
     cfg, profile = store.load()
+    if a.wait_online:
+        print(time.strftime("=== %Y-%m-%d %H:%M"), flush=True)
+        schedule.wait_online()
     known, new = store.known_ids(con), 0
     with Browser() as b:
         instahyre.open_list(b.page, cfg)
@@ -143,6 +147,14 @@ def scan(a, con):
             pause(0.5, 1.5)
     store.export_csv(con)
     print(f"{new} new jobs saved. Nothing was applied to or dismissed.")
+
+
+def schedule_(a, con):
+    if a.off:
+        schedule.off()
+    elif a.at:
+        schedule.on(a.at, a.limit)
+    print("Daily scan:", schedule.status())
 
 
 def leads(a, con):
@@ -332,7 +344,14 @@ def main(argv=None):
     add("doctor", doctor)
     add("login", login)
     add("preview", preview).add_argument("--approve", action="store_true")
-    add("scan", scan).add_argument("--limit", type=int, default=10)
+    p = add("scan", scan)
+    p.add_argument("--limit", type=int, default=10)
+    p.add_argument("--wait-online", action="store_true")
+    p = add("schedule", schedule_)
+    p.add_argument("--limit", type=int, default=10)
+    p = p.add_mutually_exclusive_group()
+    p.add_argument("--at")
+    p.add_argument("--off", action="store_true")
     add("leads", leads).add_argument("--all", action="store_true")
     add("show", show, True)
     p = add("set", set_, True)

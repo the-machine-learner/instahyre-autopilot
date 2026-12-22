@@ -1,12 +1,21 @@
-# HR Outreach Tool
+# Instahyre Autopilot
 
-Find matching jobs on Instahyre, apply to the ones you approve, and contact the recruiter with a personal LinkedIn note and
-a tailored email. **Claude Code guides you through every step in plain language.** There is no app to learn: you open this
-folder in Claude Code and type `/setup`.
+**From a new job on Instahyre to an email in the recruiter's inbox, guided by Claude Code.**
+
+Most job automation stops at clicking Apply. This one goes further: it learns what you want from your CV, scores each Instahyre
+job, applies to the ones you approve, works out which are worth extra effort, and helps you reach the recruiter with a
+personal LinkedIn note and a tailored email.
+
+There is no app to learn. You open this folder in Claude Code and type `/setup`.
+
+<img src="docs/images/workflow.png" alt="Workflow: Claude reads your CV, scores jobs, applies on Instahyre and drafts the email. You correct, pick jobs, connect on LinkedIn and press Send." width="540">
+
+*It works with Instahyre only. This is an unofficial personal project, not made, approved or supported by Instahyre, LinkedIn or
+Apollo.*
 
 | You type | What happens |
 |---|---|
-| `/setup` | Once: Claude reads your CV, asks a few questions, and connects Instahyre and Gmail |
+| `/setup` | Once: Claude fills in your settings from your CV, you correct them, and it connects Instahyre and Gmail |
 | `/find-jobs` | Claude scores new Instahyre jobs, then clicks Apply on the ones you approve |
 | `/outreach` | Claude helps you find the recruiter and writes the note. You click Connect on LinkedIn, and you send the email from Gmail |
 
@@ -143,6 +152,17 @@ Type `/find-jobs`. **Claude does the clicking here, after you say yes.**
 
 <!-- PHOTO 6: docs/images/06-job-table.png -->
 <!-- PHOTO 7: docs/images/07-instahyre-applied.png -->
+
+### Find new jobs every day (optional)
+
+Tell Claude, for example, "check for new jobs every night at 2". When you next open Claude Code and type `/find-jobs`, the scored
+list is ready.
+
+- **It only reads and scores.** It never applies, dismisses or contacts anyone while you're away. You still approve each job.
+- It's off until you ask for it, and it works on a Mac. To stop it, tell Claude "turn off the daily scan".
+- If the Mac is asleep at that time, the scan runs when it next wakes up. If it's shut down, that day is skipped.
+- Keep this folder in your home folder. macOS blocks scheduled jobs from Documents, Desktop and Downloads.
+- A Chrome window opens during the scan. If Instahyre has logged you out, the scan stops, and Claude helps you log in again.
 
 ## Step 5: Connect with the recruiter on LinkedIn
 

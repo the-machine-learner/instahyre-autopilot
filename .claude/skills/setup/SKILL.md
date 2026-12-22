@@ -1,6 +1,6 @@
 ---
 name: setup
-description: First-time setup of the HR outreach tool, or fixing a broken setup. Use when the user types /setup, has just downloaded the project, or doctor reports something missing.
+description: First-time setup of Instahyre Autopilot, or fixing a broken setup. Use when the user types /setup, has just downloaded the project, or doctor reports something missing.
 ---
 # Setup
 
@@ -74,4 +74,5 @@ with `.venv/bin/python -m tool doctor` and fix only the MISSING lines.
    Chrome window that opens. If "Sign in with Google" is refused there, use email and password on Instahyre. Google
    often blocks sign-in in a window controlled by a program.
 
-9. **Check.** Run `doctor`. When it says everything is ready, suggest `/find-jobs`.
+9. **Check.** Run `doctor`. When it says everything is ready, mention once that new jobs can be scanned every day
+   (`schedule --at 02:00`, off by default, reads only), then suggest `/find-jobs`.

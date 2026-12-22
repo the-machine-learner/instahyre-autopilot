@@ -33,6 +33,10 @@ description: Find, score and apply to jobs on Instahyre. Use when the user types
 
 6. **Next:** suggest `/outreach` for the medium, high and ultra jobs that were applied to.
 
+**Daily scan.** If they ask for a schedule: `schedule --at HH:MM` turns it on, `schedule` shows it, `schedule --off` stops it. Say
+clearly that it only reads and scores; they approve applications themselves. If a scan seems missing, read
+`logs/schedule.log`; usually the Mac was off, or Instahyre logged them out (run `login`).
+
 Every job line ends with "why TIER", the rule that decided it. Use it when you explain a tier; do not invent another reason.
 Most jobs start at medium because Instahyre shows no posting date. They move up in `/outreach`, when the same job is found
 on LinkedIn or the in-house recruiter is found. The full logic with examples is in the README under "How leads are ranked".

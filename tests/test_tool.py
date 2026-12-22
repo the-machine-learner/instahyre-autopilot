@@ -12,7 +12,7 @@ from unittest import mock
 import yaml
 
 from tool import __main__ as cli
-from tool import browser, cv, instahyre, mailer, score, store
+from tool import browser, cv, instahyre, mailer, schedule, score, store
 
 REPO = Path(__file__).resolve().parent.parent
 JOBS = {
@@ -203,6 +203,23 @@ class FlowTest(unittest.TestCase):
             self.run_cli(*save)
             self.assertEqual(sd.call_args[0][3:], (self.dir / "data" / "cv" / "11" / "cv.pdf", "Your_Name.pdf"))
             self.assertIn("your 'ai' CV", self.run_cli("cv", 11, "--reset")[1])
+
+    def test_schedule_only_scans(self):
+        calls = []
+        ok = mock.Mock(returncode=0, stderr="")
+        with mock.patch.object(schedule, "_launchctl", side_effect=lambda *a: calls.append(a) or ok), \
+                mock.patch.object(schedule, "ROOT", self.dir), mock.patch.object(schedule.sys, "platform", "darwin"), \
+                mock.patch.object(schedule.Path, "home", return_value=self.dir / "home"):
+            self.assertIn("off", self.run_cli("schedule")[1])
+            self.assertEqual(self.run_cli("schedule", "--at", "25:00")[0], 2)
+            self.assertIn("every day at 02:00", self.run_cli("schedule", "--at", "2:00")[1])
+            args = schedule.plistlib.loads(schedule.plist_path().read_bytes())["ProgramArguments"]
+            self.assertIn("scan", args)
+            self.assertFalse({"apply", "dismiss", "draft"} & set(args))
+            self.assertIn("off", self.run_cli("schedule", "--off")[1])
+            self.assertFalse(schedule.plist_path().exists())
+            with mock.patch.object(schedule, "ROOT", self.dir / "home" / "Documents" / "x"):
+                self.assertIn("macOS blocks", self.run_cli("schedule", "--at", "02:00")[1])
 
     def test_limits_and_login(self):
         self.run_cli("scan")
