@@ -35,52 +35,52 @@ Apollo.*
 ## What you need
 
 - A Mac with macOS 13 or newer. Linux may work; Windows is not supported yet.
-- [Google Chrome](https://www.google.com/chrome/) and [Python 3.9 or newer](https://www.python.org/downloads/)
-- **Claude Code** (required, see step 1). It needs a paid Claude plan or an Anthropic Console account; the free Claude plan does not
-  include it
+- **A Claude account that includes Claude Code** (step 1 installs Claude Code itself): a paid Claude plan or an
+  Anthropic Console account. The free Claude plan does not include it
+- About 1 GB of free space and an internet connection
 - An Instahyre account with your profile filled in, a LinkedIn account and a Gmail account
 - Optional: a free [Apollo.io](https://www.apollo.io) account, to find recruiter emails and phone numbers
 
-## Step 1: Install Claude Code
+You do **not** need Python, Docker, git, Homebrew, Google Chrome or an administrator password. The installer brings what is missing.
 
-Claude Code is the assistant that runs this project, so it is required.
+## Step 1: Install everything with one line
 
 1. Open the **Terminal** app (press Cmd+Space, type "Terminal", press Enter).
-2. Paste this and press Enter:
+2. Paste this and press Enter. It takes 2 to 5 minutes:
    ```bash
-   curl -fsSL https://claude.ai/install.sh | bash
+   curl -fsSL https://raw.githubusercontent.com/the-machine-learner/instahyre-autopilot/main/install.sh | bash
    ```
-3. Close Terminal, open it again, and check that it works:
+3. Wait for `Everything is installed.` If you see `STOPPED:` instead, the same line says what to do. Running the command again
+   is always safe, and it never overwrites your files.
+
+<!-- PHOTO 1: docs/images/01-install.png -->
+
+| What it installs | Where | When |
+|---|---|---|
+| This project | `instahyre-autopilot` in your home folder | Always |
+| A private copy of Python and two packages | Inside the project folder | Always. It does not touch any Python you have |
+| A private browser | Inside the project folder | Only if Google Chrome is missing |
+| Claude Code, with [Anthropic's own installer](https://code.claude.com/docs/en/setup) | Your home folder | Only if it is missing |
+
+You can read [install.sh](install.sh) and [setup.sh](setup.sh) first. If you prefer to do it by hand, install Claude Code, download
+this project into your home folder and run `./setup.sh` in it. Keep it out of Documents and Desktop if you use iCloud: your logins and
+data would be uploaded with it.
+
+## Step 2: Start Claude
+
+1. Paste the line the installer shows at the end and press Enter. It looks like this:
    ```bash
-   claude --version
+   cd ~/instahyre-autopilot && ~/.local/bin/claude /setup
    ```
-4. Start it and log in with your Claude account in the browser page that opens:
-   ```bash
-   claude
-   ```
-   Type `/exit` to leave.
+2. The first time, log in with your Claude account in the browser page that opens, and say yes when it asks if you trust the folder.
 
-Prefer an app with windows? The Claude desktop app includes Claude Code in its **Code** tab. Current instructions for both:
-[code.claude.com/docs](https://code.claude.com/docs/en/quickstart).
+To remove everything later, tell Claude to turn the schedule off, then delete the `instahyre-autopilot` folder.
 
-<!-- PHOTO 1: docs/images/01-claude-code-login.png -->
+<!-- PHOTO 2: docs/images/02-start-claude.png -->
 
-## Step 2: Download this project
+## Step 3: Answer Claude's setup questions
 
-Click the green **Code** button on this page, then **Download ZIP**, and unzip it into your home folder.
-Do not put it in Documents or Desktop if you use iCloud: your logins and data would be uploaded with it.
-
-If you use git, clone it instead.
-
-<!-- PHOTO 2: docs/images/02-download-zip.png -->
-
-## Step 3: Open it and run setup
-
-1. In Terminal, type `cd ` (with a space), drag the project folder into the window, and press Enter.
-2. Type `claude` and press Enter. Choose to trust the folder when asked.
-3. Type `/setup` and press Enter.
-
-Setup takes about 15 minutes. **Claude fills in almost everything from your CV. You only check it and correct it.**
+Setup starts by itself after step 2. If it does not, type `/setup` and press Enter. It takes about 15 minutes. **Claude fills in almost everything from your CV. You only check it and correct it.**
 
 1. You put your CV as a PDF in the `cv` folder: one, or several for different roles.
 2. Claude reads it and works out your skills, experience, target roles, cities, salary bars and wording. It shows you one table
@@ -89,7 +89,7 @@ Setup takes about 15 minutes. **Claude fills in almost everything from your CV. 
 3. You read and confirm your LinkedIn note and email (see below).
 4. You create a Gmail **app password**, a 16-letter code that lets the tool save drafts. You type it into a file yourself. **Never
    paste a password into the chat.**
-5. You log in to Instahyre once, in the tool's own Chrome window
+5. You log in to Instahyre once, in the tool's own browser window
 
 ### Your CV: one, several, or adjusted per job
 
@@ -173,7 +173,7 @@ confirmed. Jobs in the wrong field or on your avoid list are left for you to dec
 - It works on a Mac that is awake: plugged in, with the lid open. If the Mac sleeps, the run starts when it wakes up. Claude can
   show you how to make the Mac wake itself.
 - Keep this folder in your home folder. macOS blocks scheduled jobs from Documents, Desktop and Downloads.
-- A Chrome window opens during the run. If a site has logged you out, Claude helps you log in again.
+- A browser window opens during the run. If a site has logged you out, Claude helps you log in again.
 - To stop, tell Claude "turn off autopilot".
 
 <!-- PHOTO 6: docs/images/06-autopilot-run.png -->

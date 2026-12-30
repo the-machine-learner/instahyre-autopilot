@@ -10,6 +10,7 @@ data/
 logs/
 chrome_profile/
 .venv/
+.runtime/
 __pycache__/
 .DS_Store
 .claude/settings.local.json

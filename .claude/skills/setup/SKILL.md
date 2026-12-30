@@ -8,8 +8,9 @@ About 15 minutes. **Work out everything you can from the CV and fill it in yours
 not fill in a form.** Ask only what the CV cannot tell you. Do one step at a time and wait for the person. Skip what is already done: if `.venv` exists, start
 with `.venv/bin/python -m tool doctor` and fix only the MISSING lines.
 
-1. **Install.** Check Google Chrome is installed (`ls "/Applications/Google Chrome.app"` on a Mac). Run `./setup.sh`.
-   It installs into this folder only and never overwrites their files.
+1. **Install.** Run `./setup.sh` (allow 5 minutes). It brings its own Python, and its own browser if Google Chrome is missing, all
+   inside this folder. It never overwrites their files. Do not ask them to install Python, Homebrew, git or Docker; none is needed.
+   If it prints `STOPPED:`, fix that and run it again. If it says everything is already set up, go on.
 
 2. **CV.** Ask them to put their CV as a PDF in the `cv` folder (`open cv` shows it). If they keep several for different roles,
    they add them all. Read every PDF.
@@ -68,7 +69,7 @@ with `.venv/bin/python -m tool doctor` and fix only the MISSING lines.
    They can skip this and copy emails from the chat instead; `doctor` will then keep showing Gmail as MISSING.
 
 8. **Log in.** Run `.venv/bin/python -m tool login` in the background; it waits up to 10 minutes. They log in inside the
-   Chrome window that opens. If "Sign in with Google" is refused there, use email and password on Instahyre. Google
+   browser window that opens. If "Sign in with Google" is refused there, use email and password on Instahyre. Google
    often blocks sign-in in a window controlled by a program.
 
 9. **Check.** Run `doctor` and fix what is MISSING.

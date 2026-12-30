@@ -12,7 +12,7 @@ from pathlib import Path
 import yaml
 from playwright.sync_api import sync_playwright
 
-from . import score
+from . import browser, score
 from .store import ROOT, ToolError, load_yaml
 
 LEVELS = {"none": set(), "light": {"title", "skills_first", "add_skills"}}
@@ -158,7 +158,7 @@ def render(cv, out):
     """Writes the PDF with a hidden Chrome. Returns the number of pages."""
     out.parent.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p:
-        b = p.chromium.launch(channel="chrome", headless=True)
+        b = p.chromium.launch(headless=True, **browser.which())
         try:
             page = b.new_page()
             page.set_content(to_html(cv))

@@ -80,7 +80,7 @@ def doctor(a, con):
             if cfg.get("linkedin_automation"):
                 report(linkedin.logged_in(b.page), "LinkedIn login", "run: .venv/bin/python -m tool login")
     except Exception as e:  # noqa: BLE001
-        report(False, "Google Chrome window", f"install Chrome, or close the tool's open Chrome window ({str(e).splitlines()[0][:150]})")
+        report(False, "Browser window", f"close the tool's open browser window, or run ./setup.sh again ({str(e).splitlines()[0][:150]})")
     print("Everything is ready." if ok else "Fix the MISSING lines, then run doctor again.")
     return 0 if ok else 1
 

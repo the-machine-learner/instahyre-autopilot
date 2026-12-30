@@ -1,2 +1,2 @@
-playwright>=1.49,<2
-PyYAML>=6,<7
+playwright==1.60.0
+PyYAML==6.0.3
